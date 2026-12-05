@@ -10,7 +10,7 @@ from app.main import create_app
 
 
 def test_app_registers_only_foundational_endpoints(test_settings: Settings) -> None:
-    """Only Phase 1 and Phase 2 identity/workspace routes are mounted on the API."""
+    """Only Phase 1, Phase 2, and Phase 3 data-layer routes are mounted on the API."""
     app = create_app(test_settings)
     paths = set(app.openapi()["paths"].keys())
 
@@ -29,6 +29,25 @@ def test_app_registers_only_foundational_endpoints(test_settings: Settings) -> N
         "/api/v1/workspaces/{workspace_id}/members",
         "/api/v1/workspaces/{workspace_id}/members/{user_id}",
         "/api/v1/workspaces/{workspace_id}/transfer-ownership",
+        "/api/v1/companies",
+        "/api/v1/companies/{company_id}",
+        "/api/v1/securities",
+        "/api/v1/securities/{security_id}",
+        "/api/v1/financial-statements",
+        "/api/v1/financial-statements/{statement_id}",
+        "/api/v1/financial-metrics",
+        "/api/v1/market-data",
+        "/api/v1/economic-indicators",
+        "/api/v1/portfolios",
+        "/api/v1/portfolios/{portfolio_id}",
+        "/api/v1/portfolios/{portfolio_id}/holdings",
+        "/api/v1/sources",
+        "/api/v1/sources/{source_id}",
+        "/api/v1/evidence",
+        "/api/v1/evidence/{evidence_id}",
+        "/api/v1/evidence/{evidence_id}/validate",
+        "/api/v1/ingestions",
+        "/api/v1/ingestions/{ingestion_id}",
     }
 
 

@@ -1,5 +1,6 @@
 """Shared pytest fixtures for FinPilot backend and security integration tests."""
 
+import os
 from collections.abc import AsyncIterator, Callable
 from unittest.mock import AsyncMock
 from uuid import uuid4
@@ -59,12 +60,14 @@ async def client(
 
 @pytest.fixture
 def live_settings() -> Settings:
-    """Provide settings pointed at the live local/CI PostgreSQL & Redis instance."""
+    """Provide isolated test-database settings (never mutates development database)."""
     base = get_settings()
+    test_db_name = os.getenv("TEST_POSTGRES_DB", "finpilot_test")
     return base.model_copy(
         update={
             "APP_ENV": "test",
             "LOG_LEVEL": "WARNING",
+            "POSTGRES_DB": test_db_name,
             "AUTH_RATE_LIMIT_MAX_ATTEMPTS": 50,
             "AUTH_RATE_LIMIT_WINDOW_SECONDS": 60,
         }
@@ -91,31 +94,39 @@ async def live_app(
 ) -> AsyncIterator[object]:
     """Provide a live FastAPI app connected to PostgreSQL (non-superuser role) and Redis."""
     created_emails: list[str] = []
+    created_source_codes: list[str] = []
     app = create_app(live_settings)
     app.state._test_created_emails = created_emails
+    app.state._test_created_source_codes = created_source_codes
     async with app.router.lifespan_context(app):
         yield app
 
-    if created_emails:
+    if created_emails or created_source_codes:
         async with db_admin_session_factory() as cleanup:
-            await cleanup.execute(
-                text(
-                    "DELETE FROM audit_logs WHERE actor_user_id IN "
-                    "(SELECT id FROM users WHERE email = ANY(:emails))"
-                ),
-                {"emails": created_emails},
-            )
-            await cleanup.execute(
-                text(
-                    "DELETE FROM workspaces WHERE owner_id IN "
-                    "(SELECT id FROM users WHERE email = ANY(:emails))"
-                ),
-                {"emails": created_emails},
-            )
-            await cleanup.execute(
-                text("DELETE FROM users WHERE email = ANY(:emails)"),
-                {"emails": created_emails},
-            )
+            if created_emails:
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM audit_logs WHERE actor_user_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text("DELETE FROM users WHERE email = ANY(:emails)"),
+                    {"emails": created_emails},
+                )
+            if created_source_codes:
+                await cleanup.execute(
+                    text("DELETE FROM sources WHERE provider_code = ANY(:codes)"),
+                    {"codes": created_source_codes},
+                )
             await cleanup.commit()
 
 

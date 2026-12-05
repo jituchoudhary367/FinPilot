@@ -75,7 +75,14 @@ jobs:
       - name: Apply Alembic migrations to clean database
         run: uv run alembic upgrade head
 
+      - name: Prepare isolated test database and run migrations
+        run: |
+          PGPASSWORD="$POSTGRES_PASSWORD" psql -h localhost -U "$POSTGRES_USER" -d postgres -c "CREATE DATABASE finpilot_test;"
+          POSTGRES_DB=finpilot_test uv run alembic upgrade head
+
       - name: Run Pytest and security test suite
+        env:
+          TEST_POSTGRES_DB: finpilot_test
         run: uv run pytest -v
 
   frontend:

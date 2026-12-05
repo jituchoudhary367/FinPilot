@@ -226,3 +226,72 @@ def require_workspace_permission(
         return ctx
 
     return _dependency
+
+
+def _parse_workspace_header(request: Request) -> UUID:
+    raw = request.headers.get("X-Workspace-ID")
+    if not raw:
+        raise AppException(
+            "X-Workspace-ID header is required for workspace-scoped resources",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="missing_workspace_header",
+        )
+    try:
+        return UUID(raw.strip())
+    except ValueError as exc:
+        raise AppException(
+            "X-Workspace-ID header must be a valid UUID",
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code="invalid_workspace_header",
+        ) from exc
+
+
+async def get_header_workspace_context(
+    request: Request,
+    auth: AuthContext = Depends(require_csrf),
+    db: AsyncSession = Depends(get_db_session),
+) -> WorkspaceContext:
+    """Resolve workspace context from X-Workspace-ID header with full RBAC & RLS binding."""
+    workspace_id = _parse_workspace_header(request)
+    return await get_workspace_context(
+        workspace_id=workspace_id,
+        request=request,
+        auth=auth,
+        db=db,
+    )
+
+
+def require_header_workspace_permission(
+    permission: Permission,
+) -> Callable[..., Coroutine[Any, Any, WorkspaceContext]]:
+    """Dependency factory enforcing workspace permission using X-Workspace-ID header."""
+
+    async def _dependency(
+        request: Request,
+        ctx: WorkspaceContext = Depends(get_header_workspace_context),
+    ) -> WorkspaceContext:
+        if not has_permission(ctx.role, permission):
+            await record_standalone_audit_event(
+                request.app.state.db_session_factory,
+                action="authz.permission_denied",
+                outcome="denied",
+                actor_user_id=ctx.user.id,
+                workspace_id=ctx.workspace.id,
+                resource_type="workspace",
+                resource_id=str(ctx.workspace.id),
+                request_id=_get_request_id(request),
+                metadata={
+                    "required_permission": permission.value,
+                    "role": ctx.role.value,
+                    "path": request.url.path,
+                    "method": request.method,
+                },
+            )
+            raise AppException(
+                "Insufficient permissions for this workspace operation",
+                status_code=status.HTTP_403_FORBIDDEN,
+                code="insufficient_permissions",
+            )
+        return ctx
+
+    return _dependency

@@ -21,6 +21,7 @@ class Permission(StrEnum):
     WORKSPACE_TRANSFER_OWNERSHIP = "workspace:transfer_ownership"
     MEMBER_READ = "member:read"
     MEMBER_MANAGE = "member:manage"
+    SOURCE_MANAGE = "source:manage"
     RESOURCE_READ = "resource:read"
     RESOURCE_WRITE = "resource:write"
 
@@ -34,6 +35,7 @@ ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
             Permission.WORKSPACE_TRANSFER_OWNERSHIP,
             Permission.MEMBER_READ,
             Permission.MEMBER_MANAGE,
+            Permission.SOURCE_MANAGE,
             Permission.RESOURCE_READ,
             Permission.RESOURCE_WRITE,
         }
@@ -44,6 +46,7 @@ ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
             Permission.WORKSPACE_UPDATE,
             Permission.MEMBER_READ,
             Permission.MEMBER_MANAGE,
+            Permission.SOURCE_MANAGE,
             Permission.RESOURCE_READ,
             Permission.RESOURCE_WRITE,
         }

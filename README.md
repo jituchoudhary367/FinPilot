@@ -2,7 +2,7 @@
 
 FinPilot is a multi-agent financial research and decision-support platform.
 
-This repository currently implements **Phase 1 (Project Foundation)** and **Phase 2 (Identity, Workspace Management, Authorization, and Tenant Isolation)**. Domain agents, MCP integrations, and financial workflows are intentionally deferred to subsequent phases.
+This repository currently implements **Phase 1 (Project Foundation)**, **Phase 2 (Identity, Workspace Management, Authorization, and Tenant Isolation)**, and **Phase 3 (Data Layer, Source Registry, and Evidence Provenance)**. Domain agents, MCP integrations, ingestion workers, and financial calculations are intentionally deferred to subsequent phases.
 
 ---
 
@@ -14,7 +14,7 @@ FinPilot/
 ├── backend/                  # FastAPI, Pydantic Settings, SQLAlchemy 2.x (async), Alembic, Redis
 ├── infrastructure/docker/    # Container build definitions for backend and frontend
 ├── docs/
-│   ├── architecture/         # Identity & access control architecture
+│   ├── architecture/         # Identity, data layer, DB schema, source registry, evidence provenance
 │   └── security/             # Authentication, RBAC, and tenant isolation / RLS docs
 ├── .github/workflows/        # Automated CI quality checks (lint, format, typecheck, tests, build)
 ├── .env.example              # Environment variable template (no real credentials)
@@ -24,15 +24,26 @@ FinPilot/
 ### Key Documentation
 
 - [Identity & Access Control Architecture](docs/architecture/identity-and-access-control.md)
+- [Data Layer Architecture](docs/architecture/data-layer.md)
+- [Database Schema & ERD](docs/architecture/database-schema.md)
+- [Source Registry & Trust Tiers](docs/architecture/source-registry.md)
+- [Evidence & Provenance Registry](docs/architecture/evidence-provenance.md)
 - [Authentication & Session Security](docs/security/authentication.md)
 - [Role-Based Access Control (RBAC)](docs/security/rbac.md)
-- [Multi-Tenant Isolation & PostgreSQL RLS](docs/security/tenant-isolation.md)
+- [Tenant Isolation & PostgreSQL RLS](docs/security/tenant-isolation.md)
+- [Data Layer Tenant Isolation](docs/security/data-tenant-isolation.md)
 
 ### Implemented API Endpoints
 
 - **Health & Readiness**: `GET /health`, `GET /ready`, `GET /api/v1/health`
 - **Authentication**: `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`, `POST /api/v1/auth/change-password`
-- **Workspaces & Memberships**: `POST /api/v1/workspaces`, `GET /api/v1/workspaces`, `GET /api/v1/workspaces/{workspace_id}`, `PATCH /api/v1/workspaces/{workspace_id}`, `DELETE /api/v1/workspaces/{workspace_id}`, `GET/POST /api/v1/workspaces/{workspace_id}/members`, `PATCH/DELETE /api/v1/workspaces/{workspace_id}/members/{user_id}`, `POST /api/v1/workspaces/{workspace_id}/transfer-ownership`
+- **Workspaces & Memberships**: `POST/GET /api/v1/workspaces`, `GET/PATCH/DELETE /api/v1/workspaces/{workspace_id}`, `GET/POST/PATCH/DELETE /api/v1/workspaces/{workspace_id}/members...`, `POST /api/v1/workspaces/{workspace_id}/transfer-ownership`
+- **Workspace-Scoped Data Layer (`X-Workspace-ID` header)**:
+  - Companies & Securities: `POST/GET /api/v1/companies`, `GET/PATCH/DELETE /api/v1/companies/{id}`, `POST/GET /api/v1/securities`, `GET /api/v1/securities/{id}`
+  - Financial Data: `POST/GET /api/v1/financial-statements`, `GET /api/v1/financial-statements/{id}`, `POST/GET /api/v1/financial-metrics`
+  - Market & Economic: `POST/GET /api/v1/market-data`, `POST/GET /api/v1/economic-indicators`
+  - Portfolios: `POST/GET /api/v1/portfolios`, `GET /api/v1/portfolios/{id}`, `POST/GET /api/v1/portfolios/{id}/holdings`
+  - Sources, Evidence & Ingestions: `POST/GET /api/v1/sources`, `GET/PATCH /api/v1/sources/{id}`, `POST/GET /api/v1/evidence`, `GET /api/v1/evidence/{id}`, `POST /api/v1/evidence/{id}/validate`, `POST/GET /api/v1/ingestions`, `GET /api/v1/ingestions/{id}`
 
 ---
 
@@ -154,8 +165,15 @@ uv run alembic downgrade -1
 
 ### Backend
 
+Integration, RBAC, composite FK, and PostgreSQL RLS tests run against an isolated `finpilot_test` database (never against development data):
+
 ```bash
+# One-time setup for isolated test database
+docker compose exec postgres psql -U finpilot -d postgres -c "CREATE DATABASE finpilot_test;"
 cd backend
+POSTGRES_DB=finpilot_test uv run alembic upgrade head
+
+# Quality & full test suite
 uv run ruff check .
 uv run ruff format --check .
 uv run python -c "from app.main import app, create_app; assert app is not None; assert create_app() is not None"
