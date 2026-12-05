@@ -1,0 +1,91 @@
+"""Tests for FastAPI application initialization, middleware, and error handling."""
+
+import pytest
+from fastapi import status
+from httpx import ASGITransport, AsyncClient
+
+from app.core.config import Settings
+from app.core.errors import AppException
+from app.main import create_app
+
+
+def test_app_registers_only_foundational_endpoints(test_settings: Settings) -> None:
+    """Only Phase 1 health and readiness routes are mounted on the API."""
+    app = create_app(test_settings)
+    paths = set(app.openapi()["paths"].keys())
+
+    assert paths == {"/health", "/ready", "/api/v1/health"}
+
+
+async def test_request_id_propagation_and_generation(client: AsyncClient) -> None:
+    """Incoming X-Request-ID is echoed; missing header generates a new UUID."""
+    custom_response = await client.get("/health", headers={"X-Request-ID": "req-12345"})
+    assert custom_response.headers["X-Request-ID"] == "req-12345"
+
+    generated_response = await client.get("/health")
+    assert generated_response.headers.get("X-Request-ID")
+
+
+async def test_cors_headers_applied_for_allowed_origin(client: AsyncClient) -> None:
+    """Configured CORS origins receive Access-Control-Allow-Origin headers."""
+    response = await client.options(
+        "/api/v1/health",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.headers.get("access-control-allow-origin") == "http://localhost:3000"
+
+
+async def test_not_found_returns_consistent_error_envelope(client: AsyncClient) -> None:
+    """Unknown routes return structured ErrorResponse JSON."""
+    response = await client.get("/api/v1/does-not-exist", headers={"X-Request-ID": "req-404"})
+    payload = response.json()
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+    assert payload["error"]["code"] == "http_404"
+    assert payload["request_id"] == "req-404"
+
+
+async def test_custom_and_unhandled_exceptions_are_formatted(
+    test_settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Centralized handlers format AppException and mask unhandled 500 errors."""
+    from unittest.mock import AsyncMock
+
+    from app.schemas.health import DependencyCheck
+
+    monkeypatch.setattr(
+        "app.main.check_database_health",
+        AsyncMock(return_value=DependencyCheck(status="up", latency_ms=1.0)),
+    )
+    monkeypatch.setattr(
+        "app.main.check_redis_health",
+        AsyncMock(return_value=DependencyCheck(status="up", latency_ms=0.5)),
+    )
+
+    app = create_app(test_settings)
+
+    @app.get("/_test/app-error")
+    async def trigger_app_error() -> None:
+        raise AppException("Bad request state", status_code=400, code="bad_state")
+
+    @app.get("/_test/crash")
+    async def trigger_crash() -> None:
+        raise RuntimeError("sensitive internal trace")
+
+    async with app.router.lifespan_context(app):
+        transport = ASGITransport(app=app, raise_app_exceptions=False)
+        async with AsyncClient(transport=transport, base_url="http://testserver") as ac:
+            app_err_resp = await ac.get("/_test/app-error")
+            assert app_err_resp.status_code == status.HTTP_400_BAD_REQUEST
+            assert app_err_resp.json()["error"]["code"] == "bad_state"
+
+            crash_resp = await ac.get("/_test/crash")
+            assert crash_resp.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
+            crash_body = crash_resp.json()
+            assert crash_body["error"]["code"] == "internal_server_error"
+            assert "sensitive internal trace" not in crash_body["error"]["message"]
