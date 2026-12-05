@@ -66,6 +66,7 @@ services:
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:-change_me_app_db_password}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change_me_dev_jwt_secret_key_at_least_32_bytes}
       TOKEN_HASH_SECRET: ${TOKEN_HASH_SECRET:-change_me_dev_token_hash_secret_32_bytes}
+      MCP_CREDENTIAL_ENCRYPTION_KEY: ${MCP_CREDENTIAL_ENCRYPTION_KEY:-change_me_dev_mcp_encryption_secret_32_bytes}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
       REDIS_HOST: redis

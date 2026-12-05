@@ -2,7 +2,7 @@
 
 FinPilot is a multi-agent financial research and decision-support platform.
 
-This repository currently implements **Phase 1 (Project Foundation)**, **Phase 2 (Identity, Workspace Management, Authorization, and Tenant Isolation)**, and **Phase 3 (Data Layer, Source Registry, and Evidence Provenance)**. Domain agents, MCP integrations, ingestion workers, and financial calculations are intentionally deferred to subsequent phases.
+This repository currently implements **Phase 1 (Project Foundation)**, **Phase 2 (Identity, Workspace Management, Authorization, and Tenant Isolation)**, **Phase 3 (Data Layer, Source Registry, and Evidence Provenance)**, and **Phase 4 (Centralized MCP Gateway)**. Domain analytical agents, orchestration pipelines, evaluation, and reporting are intentionally deferred to subsequent phases.
 
 ---
 
@@ -14,8 +14,9 @@ FinPilot/
 ├── backend/                  # FastAPI, Pydantic Settings, SQLAlchemy 2.x (async), Alembic, Redis
 ├── infrastructure/docker/    # Container build definitions for backend and frontend
 ├── docs/
-│   ├── architecture/         # Identity, data layer, DB schema, source registry, evidence provenance
-│   └── security/             # Authentication, RBAC, and tenant isolation / RLS docs
+│   ├── architecture/         # Identity, data layer, MCP gateway, DB schema, source & provenance docs
+│   ├── integrations/         # Financial provider adapter design & compatibility matrix
+│   └── security/             # Authentication, RBAC, tenant isolation / RLS, MCP security docs
 ├── .github/workflows/        # Automated CI quality checks (lint, format, typecheck, tests, build)
 ├── .env.example              # Environment variable template (no real credentials)
 └── docker-compose.yml        # Local stack: PostgreSQL, Redis, FastAPI backend, Next.js frontend
@@ -32,6 +33,12 @@ FinPilot/
 - [Role-Based Access Control (RBAC)](docs/security/rbac.md)
 - [Tenant Isolation & PostgreSQL RLS](docs/security/tenant-isolation.md)
 - [Data Layer Tenant Isolation](docs/security/data-tenant-isolation.md)
+- [MCP Gateway Architecture](docs/architecture/mcp-gateway.md)
+- [MCP Server Registry & Lifecycle](docs/architecture/mcp-server-registry.md)
+- [MCP Tool Governance & Permissions](docs/architecture/tool-permissions.md)
+- [MCP Gateway Security Controls](docs/security/mcp-security.md)
+- [Provider Integrations](docs/integrations/provider-integrations.md)
+- [Provider Compatibility Matrix](docs/integrations/provider-compatibility.md)
 
 ### Implemented API Endpoints
 
@@ -44,6 +51,7 @@ FinPilot/
   - Market & Economic: `POST/GET /api/v1/market-data`, `POST/GET /api/v1/economic-indicators`
   - Portfolios: `POST/GET /api/v1/portfolios`, `GET /api/v1/portfolios/{id}`, `POST/GET /api/v1/portfolios/{id}/holdings`
   - Sources, Evidence & Ingestions: `POST/GET /api/v1/sources`, `GET/PATCH /api/v1/sources/{id}`, `POST/GET /api/v1/evidence`, `GET /api/v1/evidence/{id}`, `POST /api/v1/evidence/{id}/validate`, `POST/GET /api/v1/ingestions`, `GET /api/v1/ingestions/{id}`
+  - Centralized MCP Gateway: `POST/GET /api/v1/mcp/servers`, `GET/PATCH /api/v1/mcp/servers/{id}`, `POST /api/v1/mcp/servers/{id}/{connect,disconnect,discover}`, `GET /api/v1/mcp/servers/{id}/health`, `GET /api/v1/mcp/tools`, `POST /api/v1/mcp/tools/{id}/{approve,disable}`, `GET/POST/PATCH/DELETE /api/v1/mcp/permissions`, `GET/POST /api/v1/mcp/credentials`, `POST /api/v1/mcp/credentials/{id}/{rotate,revoke}`, `POST /api/v1/mcp/execute`, `GET /api/v1/mcp/executions`, `GET /api/v1/mcp/telemetry`
 
 ---
 
@@ -72,7 +80,7 @@ On Windows PowerShell:
 Copy-Item .env.example .env
 ```
 
-Update placeholder credentials (`POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `JWT_SECRET_KEY`, `TOKEN_HASH_SECRET`) before starting services. Never commit `.env` to source control.
+Update placeholder credentials (`POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `JWT_SECRET_KEY`, `TOKEN_HASH_SECRET`, `MCP_CREDENTIAL_ENCRYPTION_KEY`) before starting services. Never commit `.env` to source control.
 
 ---
 

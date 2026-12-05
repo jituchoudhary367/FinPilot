@@ -17,6 +17,8 @@ from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.db.redis import check_redis_health, close_redis_client, create_redis_client
 from app.db.session import check_database_health, create_db_engine, create_session_factory
+from app.mcp.connection_manager import MCPConnectionManager
+from app.mcp.telemetry import MCPTelemetryRegistry
 
 logger = logging.getLogger(__name__)
 
@@ -32,10 +34,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         db_engine = create_db_engine(resolved_settings)
         db_session_factory = create_session_factory(db_engine)
         redis_client = create_redis_client(resolved_settings)
+        mcp_connection_manager = MCPConnectionManager(resolved_settings)
+        mcp_telemetry = MCPTelemetryRegistry()
 
         application.state.db_engine = db_engine
         application.state.db_session_factory = db_session_factory
         application.state.redis_client = redis_client
+        application.state.mcp_connection_manager = mcp_connection_manager
+        application.state.mcp_telemetry = mcp_telemetry
 
         logger.info(
             "Starting application",
@@ -67,6 +73,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
         finally:
             logger.info("Shutting down application resources")
+            await mcp_connection_manager.shutdown_all()
             await close_redis_client(redis_client)
             await db_engine.dispose()
 

@@ -70,6 +70,14 @@ def live_settings() -> Settings:
             "POSTGRES_DB": test_db_name,
             "AUTH_RATE_LIMIT_MAX_ATTEMPTS": 50,
             "AUTH_RATE_LIMIT_WINDOW_SECONDS": 60,
+            "MCP_ALLOWED_STDIO_SCRIPT_PREFIXES": ["app.mcp.", "tests."],
+            "MCP_ALLOWED_REMOTE_HOSTS": ["mcp.alphavantage.co", "127.0.0.1", "localhost"],
+            "MCP_CONNECT_TIMEOUT_SECONDS": 5.0,
+            "MCP_EXECUTE_TIMEOUT_SECONDS": 2.0,
+            "MCP_REQUEST_DEADLINE_SECONDS": 6.0,
+            "MCP_MAX_PAYLOAD_BYTES": 8192,
+            "MCP_CIRCUIT_FAILURE_THRESHOLD": 2,
+            "MCP_CIRCUIT_RECOVERY_SECONDS": 2.0,
         }
     )
 
@@ -108,6 +116,54 @@ async def live_app(
                     text(
                         "DELETE FROM audit_logs WHERE actor_user_id IN "
                         "(SELECT id FROM users WHERE email = ANY(:emails))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM mcp_executions WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM mcp_tool_permissions WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM mcp_credentials WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM mcp_tools WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "UPDATE mcp_servers SET fallback_server_id = NULL WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM mcp_servers WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
                     ),
                     {"emails": created_emails},
                 )

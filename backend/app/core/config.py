@@ -73,6 +73,23 @@ class Settings(BaseSettings):
     AUTH_RATE_LIMIT_MAX_ATTEMPTS: int = Field(default=10, ge=1, le=1000)
     AUTH_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=1, le=3600)
 
+    # Centralized MCP Gateway (Phase 4)
+    MCP_CREDENTIAL_ENCRYPTION_KEY: str = Field(
+        default="change_me_dev_mcp_encryption_secret_32_bytes",  # noqa: S105
+        min_length=32,
+    )
+    MCP_CONNECT_TIMEOUT_SECONDS: float = Field(default=10.0, gt=0, le=120.0)
+    MCP_EXECUTE_TIMEOUT_SECONDS: float = Field(default=15.0, gt=0, le=120.0)
+    MCP_REQUEST_DEADLINE_SECONDS: float = Field(default=30.0, gt=0, le=300.0)
+    MCP_MAX_PAYLOAD_BYTES: int = Field(default=65536, ge=1024, le=1048576)
+    MCP_MAX_RETRIES: int = Field(default=2, ge=0, le=5)
+    MCP_CIRCUIT_FAILURE_THRESHOLD: int = Field(default=5, ge=1, le=50)
+    MCP_CIRCUIT_RECOVERY_SECONDS: float = Field(default=30.0, gt=1.0, le=600.0)
+    MCP_DEFAULT_CACHE_TTL_SECONDS: int = Field(default=300, ge=0, le=86400)
+    MCP_ALLOWED_REMOTE_HOSTS: list[str] = Field(default_factory=lambda: ["mcp.alphavantage.co"])
+    MCP_ALLOWED_STDIO_EXECUTABLES: list[str] = Field(default_factory=lambda: ["python", "python3"])
+    MCP_ALLOWED_STDIO_SCRIPT_PREFIXES: list[str] = Field(default_factory=lambda: ["app.mcp."])
+
     @field_validator("API_V1_PREFIX")
     @classmethod
     def validate_api_prefix(cls, value: str) -> str:
@@ -82,7 +99,13 @@ class Settings(BaseSettings):
             raise ValueError("API_V1_PREFIX must start with '/'")
         return cleaned.rstrip("/") or "/api/v1"
 
-    @field_validator("CORS_ORIGINS", mode="before")
+    @field_validator(
+        "CORS_ORIGINS",
+        "MCP_ALLOWED_REMOTE_HOSTS",
+        "MCP_ALLOWED_STDIO_EXECUTABLES",
+        "MCP_ALLOWED_STDIO_SCRIPT_PREFIXES",
+        mode="before",
+    )
     @classmethod
     def parse_cors_origins(cls, value: object) -> list[str]:
         """Accept either a JSON list string or a comma-separated list of origins."""
@@ -137,7 +160,11 @@ class Settings(BaseSettings):
         if self.COOKIE_SAMESITE == "none" and not self.COOKIE_SECURE:
             raise ValueError("COOKIE_SECURE must be true when COOKIE_SAMESITE is 'none'")
         if self.APP_ENV == "production":
-            if "change_me" in self.JWT_SECRET_KEY or "change_me" in self.TOKEN_HASH_SECRET:
+            if (
+                "change_me" in self.JWT_SECRET_KEY
+                or "change_me" in self.TOKEN_HASH_SECRET
+                or "change_me" in self.MCP_CREDENTIAL_ENCRYPTION_KEY
+            ):
                 raise ValueError("Production secrets must not use placeholder values")
             if not self.COOKIE_SECURE:
                 raise ValueError("COOKIE_SECURE must be true in production")

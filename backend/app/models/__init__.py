@@ -9,6 +9,11 @@ from app.models.financial_metric import FinancialMetric
 from app.models.financial_statement import FinancialStatement
 from app.models.ingestion_record import IngestionRecord
 from app.models.market_data import MarketData
+from app.models.mcp_credential import MCPCredential
+from app.models.mcp_execution import MCPExecution
+from app.models.mcp_server import MCPServer
+from app.models.mcp_tool import MCPTool
+from app.models.mcp_tool_permission import MCPToolPermission
 from app.models.membership import WorkspaceMembership
 from app.models.portfolio import Portfolio
 from app.models.portfolio_holding import PortfolioHolding
@@ -34,6 +39,11 @@ __all__ = [
     "FinancialMetric",
     "FinancialStatement",
     "IngestionRecord",
+    "MCPCredential",
+    "MCPExecution",
+    "MCPServer",
+    "MCPTool",
+    "MCPToolPermission",
     "MarketData",
     "Portfolio",
     "PortfolioHolding",

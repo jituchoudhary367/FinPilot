@@ -48,6 +48,7 @@ jobs:
       REDIS_PORT: 6379
       JWT_SECRET_KEY: ci_jwt_secret_key_for_testing_at_least_32_bytes
       TOKEN_HASH_SECRET: ci_token_hash_secret_for_testing_at_least_32
+      MCP_CREDENTIAL_ENCRYPTION_KEY: ci_mcp_encryption_secret_for_testing_at_least_32
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
