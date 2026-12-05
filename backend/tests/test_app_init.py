@@ -10,11 +10,26 @@ from app.main import create_app
 
 
 def test_app_registers_only_foundational_endpoints(test_settings: Settings) -> None:
-    """Only Phase 1 health and readiness routes are mounted on the API."""
+    """Only Phase 1 and Phase 2 identity/workspace routes are mounted on the API."""
     app = create_app(test_settings)
     paths = set(app.openapi()["paths"].keys())
 
-    assert paths == {"/health", "/ready", "/api/v1/health"}
+    assert paths == {
+        "/health",
+        "/ready",
+        "/api/v1/health",
+        "/api/v1/auth/register",
+        "/api/v1/auth/login",
+        "/api/v1/auth/refresh",
+        "/api/v1/auth/logout",
+        "/api/v1/auth/me",
+        "/api/v1/auth/change-password",
+        "/api/v1/workspaces",
+        "/api/v1/workspaces/{workspace_id}",
+        "/api/v1/workspaces/{workspace_id}/members",
+        "/api/v1/workspaces/{workspace_id}/members/{user_id}",
+        "/api/v1/workspaces/{workspace_id}/transfer-ownership",
+    }
 
 
 async def test_request_id_propagation_and_generation(client: AsyncClient) -> None:

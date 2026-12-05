@@ -1,9 +1,10 @@
-"""Asynchronous SQLAlchemy engine and session management."""
+"""Asynchronous SQLAlchemy engine, session management, and tenant context helpers."""
 
 import asyncio
 import logging
 import time
 from collections.abc import AsyncIterator
+from uuid import UUID
 
 from fastapi import Request
 from sqlalchemy import text
@@ -22,9 +23,9 @@ logger = logging.getLogger(__name__)
 
 
 def create_db_engine(settings: Settings) -> AsyncEngine:
-    """Create a configured asynchronous SQLAlchemy engine."""
+    """Create a configured asynchronous SQLAlchemy engine using runtime privileges."""
     return create_async_engine(
-        settings.sqlalchemy_database_url,
+        settings.runtime_database_url,
         echo=settings.DEBUG,
         pool_pre_ping=True,
         pool_size=settings.DATABASE_POOL_SIZE,
@@ -40,6 +41,30 @@ def create_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSessi
         class_=AsyncSession,
         expire_on_commit=False,
         autoflush=False,
+    )
+
+
+async def set_db_tenant_context(
+    session: AsyncSession,
+    *,
+    user_id: UUID | None = None,
+    workspace_id: UUID | None = None,
+) -> None:
+    """Bind transaction-scoped PostgreSQL RLS settings (SET LOCAL equivalent).
+
+    Using `set_config(..., is_local=true)` ensures settings apply strictly to the
+    active transaction and are automatically discarded when the connection returns
+    to the pool.
+    """
+    await session.execute(
+        text(
+            "SELECT set_config('app.current_user_id', :uid, true), "
+            "set_config('app.current_workspace_id', :wid, true)"
+        ),
+        {
+            "uid": str(user_id) if user_id is not None else "",
+            "wid": str(workspace_id) if workspace_id is not None else "",
+        },
     )
 
 

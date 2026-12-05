@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     # Application
     APP_NAME: str = "FinPilot"
     APP_ENV: Literal["development", "staging", "production", "test"] = "development"
-    APP_VERSION: str = "0.1.0"
+    APP_VERSION: str = "0.2.0"
     DEBUG: bool = False
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 
@@ -32,12 +32,14 @@ class Settings(BaseSettings):
     API_V1_PREFIX: str = "/api/v1"
     CORS_ORIGINS: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
 
-    # PostgreSQL
+    # PostgreSQL (migration/owner credentials and runtime non-superuser role)
     POSTGRES_HOST: str = "localhost"
     POSTGRES_PORT: int = Field(default=5432, ge=1, le=65535)
     POSTGRES_DB: str = "finpilot"
     POSTGRES_USER: str = "finpilot"
     POSTGRES_PASSWORD: str = "change_me_postgres_password"  # noqa: S105
+    APP_DB_USER: str = "finpilot_app"
+    APP_DB_PASSWORD: str = "change_me_app_db_password"  # noqa: S105
     DATABASE_POOL_SIZE: int = Field(default=5, ge=1, le=100)
     DATABASE_MAX_OVERFLOW: int = Field(default=10, ge=0, le=100)
     DATABASE_CONNECT_TIMEOUT: float = Field(default=5.0, gt=0, le=60.0)
@@ -51,6 +53,25 @@ class Settings(BaseSettings):
     REDIS_SOCKET_TIMEOUT: float = Field(default=3.0, gt=0, le=60.0)
     REDIS_CONNECT_TIMEOUT: float = Field(default=3.0, gt=0, le=60.0)
     REDIS_URL: str | None = None
+
+    # Authentication, Sessions & Security
+    JWT_SECRET_KEY: str = Field(
+        default="change_me_dev_jwt_secret_key_at_least_32_bytes",  # noqa: S105
+        min_length=32,
+    )
+    TOKEN_HASH_SECRET: str = Field(
+        default="change_me_dev_token_hash_secret_32_bytes",  # noqa: S105
+        min_length=32,
+    )
+    JWT_ALGORITHM: Literal["HS256"] = "HS256"
+    JWT_ISSUER: str = "finpilot"
+    JWT_AUDIENCE: str = "finpilot-api"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=15, ge=1, le=1440)
+    REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=7, ge=1, le=90)
+    COOKIE_SECURE: bool = False
+    COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
+    AUTH_RATE_LIMIT_MAX_ATTEMPTS: int = Field(default=10, ge=1, le=1000)
+    AUTH_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=1, le=3600)
 
     @field_validator("API_V1_PREFIX")
     @classmethod
@@ -79,10 +100,18 @@ class Settings(BaseSettings):
             return [str(item).strip() for item in value if str(item).strip()]
         raise ValueError("CORS_ORIGINS must be a list or comma-separated string")
 
-    @field_validator("POSTGRES_HOST", "POSTGRES_DB", "POSTGRES_USER", "REDIS_HOST")
+    @field_validator(
+        "POSTGRES_HOST",
+        "POSTGRES_DB",
+        "POSTGRES_USER",
+        "APP_DB_USER",
+        "REDIS_HOST",
+        "JWT_ISSUER",
+        "JWT_AUDIENCE",
+    )
     @classmethod
     def validate_non_empty(cls, value: str) -> str:
-        """Ensure required host/database identifiers are not blank."""
+        """Ensure required host/database/token identifiers are not blank."""
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("Value must not be empty")
@@ -97,29 +126,48 @@ class Settings(BaseSettings):
         return value
 
     @model_validator(mode="after")
-    def validate_database_and_redis_urls(self) -> "Settings":
-        """Validate explicit database/Redis URLs if provided."""
+    def validate_database_and_security_settings(self) -> "Settings":
+        """Validate explicit URLs and production security requirements."""
         if self.DATABASE_URL is not None and not self.DATABASE_URL.startswith(
             ("postgresql+asyncpg://", "postgresql://")
         ):
             raise ValueError("DATABASE_URL must use a postgresql or postgresql+asyncpg scheme")
         if self.REDIS_URL is not None and not self.REDIS_URL.startswith(("redis://", "rediss://")):
             raise ValueError("REDIS_URL must use a redis:// or rediss:// scheme")
+        if self.COOKIE_SAMESITE == "none" and not self.COOKIE_SECURE:
+            raise ValueError("COOKIE_SECURE must be true when COOKIE_SAMESITE is 'none'")
+        if self.APP_ENV == "production":
+            if "change_me" in self.JWT_SECRET_KEY or "change_me" in self.TOKEN_HASH_SECRET:
+                raise ValueError("Production secrets must not use placeholder values")
+            if not self.COOKIE_SECURE:
+                raise ValueError("COOKIE_SECURE must be true in production")
         return self
+
+    def _build_postgres_url(self, user: str, password: str) -> str:
+        encoded_user = quote_plus(user)
+        encoded_password = quote_plus(password)
+        return (
+            f"postgresql+asyncpg://{encoded_user}:{encoded_password}"
+            f"@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
+        )
 
     @property
     def sqlalchemy_database_url(self) -> str:
-        """Return the async SQLAlchemy database URL."""
+        """Return the migration/owner async SQLAlchemy database URL."""
         if self.DATABASE_URL:
             if self.DATABASE_URL.startswith("postgresql://"):
                 return self.DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://", 1)
             return self.DATABASE_URL
-        user = quote_plus(self.POSTGRES_USER)
-        password = quote_plus(self.POSTGRES_PASSWORD)
-        return (
-            f"postgresql+asyncpg://{user}:{password}"
-            f"@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
-        )
+        return self._build_postgres_url(self.POSTGRES_USER, self.POSTGRES_PASSWORD)
+
+    @property
+    def runtime_database_url(self) -> str:
+        """Return the non-superuser runtime async SQLAlchemy database URL (RLS-enforced)."""
+        if self.DATABASE_URL:
+            if self.DATABASE_URL.startswith("postgresql://"):
+                return self.DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://", 1)
+            return self.DATABASE_URL
+        return self._build_postgres_url(self.APP_DB_USER, self.APP_DB_PASSWORD)
 
     @property
     def effective_redis_url(self) -> str:

@@ -1,0 +1,76 @@
+"""Workspace roles and explicit permission mapping."""
+
+from enum import StrEnum
+
+
+class WorkspaceRole(StrEnum):
+    """Supported roles within a FinPilot workspace."""
+
+    OWNER = "owner"
+    ADMIN = "admin"
+    MEMBER = "member"
+    VIEWER = "viewer"
+
+
+class Permission(StrEnum):
+    """Fine-grained authorization permissions enforced by backend dependencies."""
+
+    WORKSPACE_READ = "workspace:read"
+    WORKSPACE_UPDATE = "workspace:update"
+    WORKSPACE_DELETE = "workspace:delete"
+    WORKSPACE_TRANSFER_OWNERSHIP = "workspace:transfer_ownership"
+    MEMBER_READ = "member:read"
+    MEMBER_MANAGE = "member:manage"
+    RESOURCE_READ = "resource:read"
+    RESOURCE_WRITE = "resource:write"
+
+
+ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
+    WorkspaceRole.OWNER: frozenset(
+        {
+            Permission.WORKSPACE_READ,
+            Permission.WORKSPACE_UPDATE,
+            Permission.WORKSPACE_DELETE,
+            Permission.WORKSPACE_TRANSFER_OWNERSHIP,
+            Permission.MEMBER_READ,
+            Permission.MEMBER_MANAGE,
+            Permission.RESOURCE_READ,
+            Permission.RESOURCE_WRITE,
+        }
+    ),
+    WorkspaceRole.ADMIN: frozenset(
+        {
+            Permission.WORKSPACE_READ,
+            Permission.WORKSPACE_UPDATE,
+            Permission.MEMBER_READ,
+            Permission.MEMBER_MANAGE,
+            Permission.RESOURCE_READ,
+            Permission.RESOURCE_WRITE,
+        }
+    ),
+    WorkspaceRole.MEMBER: frozenset(
+        {
+            Permission.WORKSPACE_READ,
+            Permission.MEMBER_READ,
+            Permission.RESOURCE_READ,
+            Permission.RESOURCE_WRITE,
+        }
+    ),
+    WorkspaceRole.VIEWER: frozenset(
+        {
+            Permission.WORKSPACE_READ,
+            Permission.MEMBER_READ,
+            Permission.RESOURCE_READ,
+        }
+    ),
+}
+
+
+def has_permission(role: WorkspaceRole, permission: Permission) -> bool:
+    """Return True if the workspace role grants the specified permission."""
+    return permission in ROLE_PERMISSIONS.get(role, frozenset())
+
+
+def get_permissions_for_role(role: WorkspaceRole) -> list[str]:
+    """Return sorted permission strings granted to a workspace role."""
+    return sorted(perm.value for perm in ROLE_PERMISSIONS.get(role, frozenset()))
