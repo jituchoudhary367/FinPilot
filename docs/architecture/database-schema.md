@@ -49,3 +49,13 @@ erDiagram
 9. **`economic_indicators`**: Composite FK to `evidence_records`; unique `(workspace_id, indicator_code, geographic_scope, country_code, observation_period, frequency, revision_number, source_id) NULLS NOT DISTINCT` to preserve revision history cleanly.
 10. **`portfolios`** & **`portfolio_holdings`**: Composite FKs `(workspace_id, portfolio_id)` and `(workspace_id, security_id)` enforcing same-workspace integrity; `quantity > 0`, `average_purchase_price >= 0`.
 11. **`ingestion_records`**: Execution metadata (`status`, `data_type`, `records_processed >= 0`, `records_failed >= 0`, `completed_at >= started_at`).
+
+## Tables Created in Migration `0004_mcp_gateway` & `0005_financial_processing`
+
+12. **MCP Gateway (`0004`)**: `mcp_servers`, `mcp_tools`, `mcp_tool_permissions`, `mcp_credentials`, and `mcp_executions` (workspace-scoped with `FORCE ROW LEVEL SECURITY`).
+13. **`raw_data_records`**: Append-only immutable raw payloads captured strictly from the MCP Gateway (`SELECT, INSERT` only for `finpilot_app`), SHA-256 `content_hash`, UTC `retrieval_timestamp`, self-referential `supersedes_raw_record_id`, composite FKs to `evidence_records`, `mcp_servers`, and `mcp_tools`.
+14. **`data_processing_runs`** & **`data_processing_stages`**: Idempotent (`workspace_id, idempotency_key`) pipeline run state and ordered stage telemetry (`records_in`, `records_out`, `records_failed`, `stage_output`).
+15. **`validation_results`**: Layered validation audit outcomes (`pending`, `valid`, `valid_with_warnings`, `invalid`, `requires_review`) with executed rule names, errors, warnings, unresolved issues, and pre-promotion `observation_snapshot`.
+16. **`reconciliation_records`**: Competing observation comparisons (`no_conflict`, `resolved`, `restated`, `unresolved_conflict`, `incompatible_comparison`), rationale, and preserved historical values.
+17. **`calculation_records`**: Deterministic `Decimal` calculation outputs (`NUMERIC(24, 6)`), formula versions, input observation IDs/values/units/periods, and warnings.
+18. **`data_lineage_links`**: Complete upstream graph connecting domain observations and calculations back to `raw_data_records`, `validation_results`, `reconciliation_records`, `evidence_records`, `mcp_executions`, and `sources`.

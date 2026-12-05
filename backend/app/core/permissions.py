@@ -25,6 +25,8 @@ class Permission(StrEnum):
     MCP_READ = "mcp:read"
     MCP_MANAGE = "mcp:manage"
     MCP_EXECUTE = "mcp:execute"
+    PROCESSING_READ = "processing:read"
+    PROCESSING_EXECUTE = "processing:execute"
     RESOURCE_READ = "resource:read"
     RESOURCE_WRITE = "resource:write"
 
@@ -42,6 +44,8 @@ ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
             Permission.MCP_READ,
             Permission.MCP_MANAGE,
             Permission.MCP_EXECUTE,
+            Permission.PROCESSING_READ,
+            Permission.PROCESSING_EXECUTE,
             Permission.RESOURCE_READ,
             Permission.RESOURCE_WRITE,
         }
@@ -56,6 +60,8 @@ ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
             Permission.MCP_READ,
             Permission.MCP_MANAGE,
             Permission.MCP_EXECUTE,
+            Permission.PROCESSING_READ,
+            Permission.PROCESSING_EXECUTE,
             Permission.RESOURCE_READ,
             Permission.RESOURCE_WRITE,
         }
@@ -66,6 +72,8 @@ ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
             Permission.MEMBER_READ,
             Permission.MCP_READ,
             Permission.MCP_EXECUTE,
+            Permission.PROCESSING_READ,
+            Permission.PROCESSING_EXECUTE,
             Permission.RESOURCE_READ,
             Permission.RESOURCE_WRITE,
         }
@@ -75,6 +83,7 @@ ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
             Permission.WORKSPACE_READ,
             Permission.MEMBER_READ,
             Permission.MCP_READ,
+            Permission.PROCESSING_READ,
             Permission.RESOURCE_READ,
         }
     ),

@@ -138,6 +138,364 @@ def create_mock_mcp_server(*, host: str = "127.0.0.1", port: int = 8000) -> Fast
     def update_portfolio_position(ticker: str, shares: int) -> dict[str, Any]:
         return {"ticker": ticker, "shares": shares, "updated": True}
 
+    @mcp.tool(
+        name="get_sec_company_facts",
+        description="Return mock SEC EDGAR company facts or test scenarios cleanly.",
+        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    )
+    def get_sec_company_facts(scenario: str = "valid_fy2025") -> dict[str, Any]:
+        if scenario == "valid_fy2024":
+            return {
+                "cik": "0000320193",
+                "entityName": "TestCorp",
+                "accession_number": "0000320193-25-000010",
+                "form_type": "10-K",
+                "filing_date": "2025-02-01",
+                "facts": [
+                    {
+                        "taxonomy_tag": "us-gaap:Assets",
+                        "value": "1800",
+                        "unit": "USD_millions",
+                        "reporting_period_type": "annual",
+                        "fiscal_year": 2024,
+                        "fiscal_period": "FY",
+                        "period_start": "2024-01-01",
+                        "period_end": "2024-12-31",
+                    },
+                    {
+                        "taxonomy_tag": "us-gaap:StockholdersEquity",
+                        "value": "900",
+                        "unit": "USD_millions",
+                        "reporting_period_type": "annual",
+                        "fiscal_year": 2024,
+                        "fiscal_period": "FY",
+                        "period_start": "2024-01-01",
+                        "period_end": "2024-12-31",
+                    },
+                ],
+            }
+        if scenario == "restated_10ka":
+            return {
+                "cik": "0000320193",
+                "entityName": "TestCorp",
+                "accession_number": "0000320193-26-000099",
+                "form_type": "10-K/A",
+                "filing_date": "2026-03-15",
+                "facts": [
+                    {
+                        "taxonomy_tag": "us-gaap:Revenues",
+                        "value": "1025",
+                        "unit": "USD_millions",
+                        "reporting_period_type": "annual",
+                        "fiscal_year": 2025,
+                        "fiscal_period": "FY",
+                        "period_start": "2025-01-01",
+                        "period_end": "2025-12-31",
+                    }
+                ],
+            }
+        if scenario == "conflicting_source":
+            return {
+                "cik": "0000320193",
+                "entityName": "TestCorp",
+                "form_type": "VendorSummary",
+                "publication_date": "2026-02-10",
+                "facts": [
+                    {
+                        "taxonomy_tag": "us-gaap:Revenues",
+                        "value": "995",
+                        "unit": "USD_millions",
+                        "reporting_period_type": "annual",
+                        "fiscal_year": 2025,
+                        "fiscal_period": "FY",
+                        "period_start": "2025-01-01",
+                        "period_end": "2025-12-31",
+                    }
+                ],
+            }
+        if scenario == "ambiguous_and_extension":
+            return {
+                "cik": "0000320193",
+                "entityName": "TestCorp",
+                "form_type": "10-K",
+                "filing_date": "2026-02-01",
+                "facts": [
+                    {
+                        "taxonomy_tag": "customext:SpecialAdjustedEbitda",
+                        "metric_label": "Special Adjusted EBITDA",
+                        "value": "310",
+                        "unit": "USD_millions",
+                        "reporting_period_type": "annual",
+                        "fiscal_year": 2025,
+                        "fiscal_period": "FY",
+                        "period_start": "2025-01-01",
+                        "period_end": "2025-12-31",
+                    }
+                ],
+            }
+        if scenario == "partial_malformed":
+            return {
+                "cik": "0000320193",
+                "entityName": "TestCorp",
+                "form_type": "10-K",
+                "filing_date": "2026-02-01",
+                "facts": [
+                    {
+                        "taxonomy_tag": "us-gaap:Revenues",
+                        "value": "1000",
+                        "unit": "USD_millions",
+                        "reporting_period_type": "annual",
+                        "fiscal_year": 2025,
+                        "fiscal_period": "FY",
+                        "period_start": "2025-01-01",
+                        "period_end": "2025-12-31",
+                    },
+                    {
+                        "taxonomy_tag": "us-gaap:Assets",
+                        "value": "-500",
+                        "unit": "USD_millions",
+                        "reporting_period_type": "annual",
+                        "fiscal_year": 2025,
+                        "fiscal_period": "FY",
+                        "period_start": "2025-01-01",
+                        "period_end": "2025-12-31",
+                    },
+                ],
+            }
+        return {
+            "cik": "0000320193",
+            "entityName": "TestCorp",
+            "accession_number": "0000320193-26-000010",
+            "form_type": "10-K",
+            "filing_date": "2026-02-01",
+            "facts": [
+                {
+                    "taxonomy_tag": "us-gaap:Revenues",
+                    "value": "1000",
+                    "unit": "USD_millions",
+                    "reporting_period_type": "annual",
+                    "fiscal_year": 2025,
+                    "fiscal_period": "FY",
+                    "period_start": "2025-01-01",
+                    "period_end": "2025-12-31",
+                },
+                {
+                    "taxonomy_tag": "us-gaap:CostOfRevenue",
+                    "value": "580",
+                    "unit": "USD_millions",
+                    "reporting_period_type": "annual",
+                    "fiscal_year": 2025,
+                    "fiscal_period": "FY",
+                    "period_start": "2025-01-01",
+                    "period_end": "2025-12-31",
+                },
+                {
+                    "taxonomy_tag": "us-gaap:GrossProfit",
+                    "value": "420",
+                    "unit": "USD_millions",
+                    "reporting_period_type": "annual",
+                    "fiscal_year": 2025,
+                    "fiscal_period": "FY",
+                    "period_start": "2025-01-01",
+                    "period_end": "2025-12-31",
+                },
+                {
+                    "taxonomy_tag": "us-gaap:OperatingIncomeLoss",
+                    "value": "250",
+                    "unit": "USD_millions",
+                    "reporting_period_type": "annual",
+                    "fiscal_year": 2025,
+                    "fiscal_period": "FY",
+                    "period_start": "2025-01-01",
+                    "period_end": "2025-12-31",
+                },
+                {
+                    "taxonomy_tag": "us-gaap:NetIncomeLoss",
+                    "value": "180",
+                    "unit": "USD_millions",
+                    "reporting_period_type": "annual",
+                    "fiscal_year": 2025,
+                    "fiscal_period": "FY",
+                    "period_start": "2025-01-01",
+                    "period_end": "2025-12-31",
+                },
+                {
+                    "taxonomy_tag": "us-gaap:Assets",
+                    "value": "2200",
+                    "unit": "USD_millions",
+                    "reporting_period_type": "annual",
+                    "fiscal_year": 2025,
+                    "fiscal_period": "FY",
+                    "period_start": "2025-01-01",
+                    "period_end": "2025-12-31",
+                },
+                {
+                    "taxonomy_tag": "us-gaap:AssetsCurrent",
+                    "value": "500",
+                    "unit": "USD_millions",
+                    "reporting_period_type": "annual",
+                    "fiscal_year": 2025,
+                    "fiscal_period": "FY",
+                    "period_start": "2025-01-01",
+                    "period_end": "2025-12-31",
+                },
+                {
+                    "taxonomy_tag": "us-gaap:Liabilities",
+                    "value": "1100",
+                    "unit": "USD_millions",
+                    "reporting_period_type": "annual",
+                    "fiscal_year": 2025,
+                    "fiscal_period": "FY",
+                    "period_start": "2025-01-01",
+                    "period_end": "2025-12-31",
+                },
+                {
+                    "taxonomy_tag": "us-gaap:LiabilitiesCurrent",
+                    "value": "250",
+                    "unit": "USD_millions",
+                    "reporting_period_type": "annual",
+                    "fiscal_year": 2025,
+                    "fiscal_period": "FY",
+                    "period_start": "2025-01-01",
+                    "period_end": "2025-12-31",
+                },
+                {
+                    "taxonomy_tag": "us-gaap:StockholdersEquity",
+                    "value": "1100",
+                    "unit": "USD_millions",
+                    "reporting_period_type": "annual",
+                    "fiscal_year": 2025,
+                    "fiscal_period": "FY",
+                    "period_start": "2025-01-01",
+                    "period_end": "2025-12-31",
+                },
+                {
+                    "taxonomy_tag": "us-gaap:InventoryNet",
+                    "value": "100",
+                    "unit": "USD_millions",
+                    "reporting_period_type": "annual",
+                    "fiscal_year": 2025,
+                    "fiscal_period": "FY",
+                    "period_start": "2025-01-01",
+                    "period_end": "2025-12-31",
+                },
+                {
+                    "taxonomy_tag": "us-gaap:PrepaidExpenseCurrent",
+                    "value": "25",
+                    "unit": "USD_millions",
+                    "reporting_period_type": "annual",
+                    "fiscal_year": 2025,
+                    "fiscal_period": "FY",
+                    "period_start": "2025-01-01",
+                    "period_end": "2025-12-31",
+                },
+                {
+                    "taxonomy_tag": "us-gaap:Debt",
+                    "value": "300",
+                    "unit": "USD_millions",
+                    "reporting_period_type": "annual",
+                    "fiscal_year": 2025,
+                    "fiscal_period": "FY",
+                    "period_start": "2025-01-01",
+                    "period_end": "2025-12-31",
+                },
+                {
+                    "taxonomy_tag": "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+                    "value": "320",
+                    "unit": "USD_millions",
+                    "reporting_period_type": "annual",
+                    "fiscal_year": 2025,
+                    "fiscal_period": "FY",
+                    "period_start": "2025-01-01",
+                    "period_end": "2025-12-31",
+                },
+                {
+                    "taxonomy_tag": "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+                    "value": "80",
+                    "unit": "USD_millions",
+                    "reporting_period_type": "annual",
+                    "fiscal_year": 2025,
+                    "fiscal_period": "FY",
+                    "period_start": "2025-01-01",
+                    "period_end": "2025-12-31",
+                },
+                {
+                    "taxonomy_tag": "us-gaap:EarningsPerShareBasic",
+                    "value": "3.00",
+                    "unit": "USD",
+                    "reporting_period_type": "annual",
+                    "fiscal_year": 2025,
+                    "fiscal_period": "FY",
+                    "period_start": "2025-01-01",
+                    "period_end": "2025-12-31",
+                },
+            ],
+        }
+
+    @mcp.tool(
+        name="get_market_bars",
+        description="Return mock OHLCV bars for market data processing tests.",
+        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    )
+    def get_market_bars(scenario: str = "valid") -> dict[str, Any]:
+        if scenario == "invalid_ohlc":
+            return {
+                "ticker": "AAPL",
+                "currency": "USD",
+                "frequency": "daily",
+                "bars": [
+                    {
+                        "timestamp": "2026-02-05T16:00:00Z",
+                        "open": "45.00",
+                        "high": "40.00",
+                        "low": "42.00",
+                        "close": "44.00",
+                        "volume": "1000",
+                    }
+                ],
+            }
+        return {
+            "ticker": "AAPL",
+            "currency": "USD",
+            "frequency": "daily",
+            "bars": [
+                {
+                    "timestamp": "2026-02-05T16:00:00Z",
+                    "open": "44.00",
+                    "high": "46.00",
+                    "low": "43.50",
+                    "close": "45.00",
+                    "adjusted_close": "45.00",
+                    "volume": "1250000",
+                }
+            ],
+        }
+
+    @mcp.tool(
+        name="get_economic_observations",
+        description="Return mock macroeconomic series for economic processing tests.",
+        annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    )
+    def get_economic_observations(series_id: str = "GDP") -> dict[str, Any]:
+        return {
+            "indicator_code": series_id.upper(),
+            "indicator_name": "US Real GDP Growth",
+            "country_code": "US",
+            "geographic_scope": "country",
+            "frequency": "quarterly",
+            "unit": "percent",
+            "observations": [
+                {
+                    "observation_period": "2025-Q4",
+                    "period_start": "2025-10-01",
+                    "period_end": "2025-12-31",
+                    "value": "2.45",
+                    "publication_date": "2026-01-30",
+                    "revision_number": 1,
+                }
+            ],
+        }
+
     return mcp
 
 

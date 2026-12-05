@@ -67,6 +67,18 @@ def test_app_registers_only_foundational_endpoints(test_settings: Settings) -> N
         "/api/v1/mcp/executions",
         "/api/v1/mcp/executions/{execution_id}",
         "/api/v1/mcp/telemetry",
+        "/api/v1/data-processing/runs",
+        "/api/v1/data-processing/runs/{run_id}",
+        "/api/v1/data-processing/runs/{run_id}/stages",
+        "/api/v1/raw-data",
+        "/api/v1/raw-data/{raw_record_id}",
+        "/api/v1/validation/results",
+        "/api/v1/validation/results/{validation_id}",
+        "/api/v1/reconciliation/conflicts",
+        "/api/v1/reconciliation/{reconciliation_id}",
+        "/api/v1/calculations",
+        "/api/v1/calculations/{calculation_id}",
+        "/api/v1/provenance/{entity_type}/{entity_id}",
     }
 
 

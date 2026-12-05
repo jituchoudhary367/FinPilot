@@ -2,7 +2,7 @@
 
 FinPilot is a multi-agent financial research and decision-support platform.
 
-This repository currently implements **Phase 1 (Project Foundation)**, **Phase 2 (Identity, Workspace Management, Authorization, and Tenant Isolation)**, **Phase 3 (Data Layer, Source Registry, and Evidence Provenance)**, and **Phase 4 (Centralized MCP Gateway)**. Domain analytical agents, orchestration pipelines, evaluation, and reporting are intentionally deferred to subsequent phases.
+This repository currently implements **Phase 1 (Project Foundation)**, **Phase 2 (Identity, Workspace Management, Authorization, and Tenant Isolation)**, **Phase 3 (Data Layer, Source Registry, and Evidence Provenance)**, **Phase 4 (Centralized MCP Gateway)**, and **Phase 5 (Financial Data Processing Engine)**. Multi-agent orchestration, evaluation, and reporting are intentionally deferred to subsequent phases.
 
 ---
 
@@ -39,6 +39,12 @@ FinPilot/
 - [MCP Gateway Security Controls](docs/security/mcp-security.md)
 - [Provider Integrations](docs/integrations/provider-integrations.md)
 - [Provider Compatibility Matrix](docs/integrations/provider-compatibility.md)
+- [Financial Data Processing Architecture](docs/architecture/financial-data-processing.md)
+- [Extraction & Normalization](docs/architecture/extraction-and-normalization.md)
+- [Data Quality Validation](docs/architecture/data-validation.md)
+- [Financial Reconciliation Policy](docs/architecture/financial-reconciliation.md)
+- [Deterministic Calculation Engine](docs/architecture/calculation-engine.md)
+- [Evidence Provenance & Lineage](docs/architecture/data-lineage.md)
 
 ### Implemented API Endpoints
 
@@ -52,6 +58,7 @@ FinPilot/
   - Portfolios: `POST/GET /api/v1/portfolios`, `GET /api/v1/portfolios/{id}`, `POST/GET /api/v1/portfolios/{id}/holdings`
   - Sources, Evidence & Ingestions: `POST/GET /api/v1/sources`, `GET/PATCH /api/v1/sources/{id}`, `POST/GET /api/v1/evidence`, `GET /api/v1/evidence/{id}`, `POST /api/v1/evidence/{id}/validate`, `POST/GET /api/v1/ingestions`, `GET /api/v1/ingestions/{id}`
   - Centralized MCP Gateway: `POST/GET /api/v1/mcp/servers`, `GET/PATCH /api/v1/mcp/servers/{id}`, `POST /api/v1/mcp/servers/{id}/{connect,disconnect,discover}`, `GET /api/v1/mcp/servers/{id}/health`, `GET /api/v1/mcp/tools`, `POST /api/v1/mcp/tools/{id}/{approve,disable}`, `GET/POST/PATCH/DELETE /api/v1/mcp/permissions`, `GET/POST /api/v1/mcp/credentials`, `POST /api/v1/mcp/credentials/{id}/{rotate,revoke}`, `POST /api/v1/mcp/execute`, `GET /api/v1/mcp/executions`, `GET /api/v1/mcp/telemetry`
+  - Financial Data Processing Engine: `POST/GET /api/v1/data-processing/runs`, `GET /api/v1/data-processing/runs/{run_id}`, `GET /api/v1/data-processing/runs/{run_id}/stages`, `GET /api/v1/raw-data`, `GET /api/v1/raw-data/{raw_record_id}`, `GET /api/v1/validation/results`, `GET /api/v1/validation/results/{validation_id}`, `GET /api/v1/reconciliation/conflicts`, `GET /api/v1/reconciliation/{reconciliation_id}`, `POST/GET /api/v1/calculations`, `GET /api/v1/calculations/{calculation_id}`, `GET /api/v1/provenance/{entity_type}/{entity_id}`
 
 ---
 

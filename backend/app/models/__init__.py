@@ -2,7 +2,10 @@
 
 from app.db.base import Base
 from app.models.audit_log import AuditLog
+from app.models.calculation_record import CalculationRecord
 from app.models.company import Company
+from app.models.data_lineage_link import DataLineageLink
+from app.models.data_processing_run import DataProcessingRun, DataProcessingStage
 from app.models.economic_indicator import EconomicIndicator
 from app.models.evidence import EvidenceRecord
 from app.models.financial_metric import FinancialMetric
@@ -17,6 +20,8 @@ from app.models.mcp_tool_permission import MCPToolPermission
 from app.models.membership import WorkspaceMembership
 from app.models.portfolio import Portfolio
 from app.models.portfolio_holding import PortfolioHolding
+from app.models.raw_data_record import RawDataRecord
+from app.models.reconciliation_record import ReconciliationRecord
 from app.models.reference import (
     ReferenceCountry,
     ReferenceCurrency,
@@ -28,12 +33,17 @@ from app.models.security import Security
 from app.models.session import UserSession
 from app.models.source import Source
 from app.models.user import User
+from app.models.validation_result import ValidationResult
 from app.models.workspace import Workspace
 
 __all__ = [
     "AuditLog",
     "Base",
+    "CalculationRecord",
     "Company",
+    "DataLineageLink",
+    "DataProcessingRun",
+    "DataProcessingStage",
     "EconomicIndicator",
     "EvidenceRecord",
     "FinancialMetric",
@@ -47,6 +57,8 @@ __all__ = [
     "MarketData",
     "Portfolio",
     "PortfolioHolding",
+    "RawDataRecord",
+    "ReconciliationRecord",
     "ReferenceCountry",
     "ReferenceCurrency",
     "ReferenceExchange",
@@ -56,6 +68,7 @@ __all__ = [
     "Source",
     "User",
     "UserSession",
+    "ValidationResult",
     "Workspace",
     "WorkspaceMembership",
 ]
