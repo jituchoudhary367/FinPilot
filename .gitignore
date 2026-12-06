@@ -73,3 +73,6 @@ postgres_data/
 redis_data/
 tmp/
 temp/
+
+# Local Documentation
+docs/
