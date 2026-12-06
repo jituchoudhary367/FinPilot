@@ -27,6 +27,11 @@ class Permission(StrEnum):
     MCP_EXECUTE = "mcp:execute"
     PROCESSING_READ = "processing:read"
     PROCESSING_EXECUTE = "processing:execute"
+    RESEARCH_READ = "research:read"
+    RESEARCH_MANAGE = "research:manage"
+    RESEARCH_CANCEL = "research:cancel"
+    AGENT_READ = "agent:read"
+    AGENT_MANAGE = "agent:manage"
     RESOURCE_READ = "resource:read"
     RESOURCE_WRITE = "resource:write"
 
@@ -46,6 +51,11 @@ ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
             Permission.MCP_EXECUTE,
             Permission.PROCESSING_READ,
             Permission.PROCESSING_EXECUTE,
+            Permission.RESEARCH_READ,
+            Permission.RESEARCH_MANAGE,
+            Permission.RESEARCH_CANCEL,
+            Permission.AGENT_READ,
+            Permission.AGENT_MANAGE,
             Permission.RESOURCE_READ,
             Permission.RESOURCE_WRITE,
         }
@@ -62,6 +72,11 @@ ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
             Permission.MCP_EXECUTE,
             Permission.PROCESSING_READ,
             Permission.PROCESSING_EXECUTE,
+            Permission.RESEARCH_READ,
+            Permission.RESEARCH_MANAGE,
+            Permission.RESEARCH_CANCEL,
+            Permission.AGENT_READ,
+            Permission.AGENT_MANAGE,
             Permission.RESOURCE_READ,
             Permission.RESOURCE_WRITE,
         }
@@ -74,6 +89,10 @@ ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
             Permission.MCP_EXECUTE,
             Permission.PROCESSING_READ,
             Permission.PROCESSING_EXECUTE,
+            Permission.RESEARCH_READ,
+            Permission.RESEARCH_MANAGE,
+            Permission.RESEARCH_CANCEL,
+            Permission.AGENT_READ,
             Permission.RESOURCE_READ,
             Permission.RESOURCE_WRITE,
         }
@@ -84,6 +103,8 @@ ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
             Permission.MEMBER_READ,
             Permission.MCP_READ,
             Permission.PROCESSING_READ,
+            Permission.RESEARCH_READ,
+            Permission.AGENT_READ,
             Permission.RESOURCE_READ,
         }
     ),

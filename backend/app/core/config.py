@@ -90,6 +90,31 @@ class Settings(BaseSettings):
     MCP_ALLOWED_STDIO_EXECUTABLES: list[str] = Field(default_factory=lambda: ["python", "python3"])
     MCP_ALLOWED_STDIO_SCRIPT_PREFIXES: list[str] = Field(default_factory=lambda: ["app.mcp."])
 
+    # Agent Runtime & Orchestrator (Phase 6)
+    CELERY_BROKER_URL: str | None = None
+    CELERY_RESULT_BACKEND: str | None = None
+    CELERY_TASK_ALWAYS_EAGER: bool = False
+    CELERY_BROKER_USE_SSL: bool = False
+    ORCHESTRATOR_MAX_CONCURRENT_RUNS: int = Field(default=20, ge=1, le=500)
+    ORCHESTRATOR_WORKSPACE_CONCURRENCY: int = Field(default=4, ge=1, le=64)
+    ORCHESTRATOR_DEFAULT_AGENT_TIMEOUT_SECONDS: float = Field(default=30.0, gt=0, le=600.0)
+    ORCHESTRATOR_WORKFLOW_DEADLINE_SECONDS: float = Field(default=180.0, gt=0, le=3600.0)
+    ORCHESTRATOR_MAX_RETRIES: int = Field(default=2, ge=0, le=10)
+    ORCHESTRATOR_RETRY_BACKOFF_SECONDS: float = Field(default=0.25, ge=0.0, le=60.0)
+    ORCHESTRATOR_DEFAULT_COST_BUDGET_USD: float = Field(default=5.0, ge=0.0, le=1000.0)
+    ORCHESTRATOR_DEFAULT_MAX_STEPS: int = Field(default=25, ge=1, le=200)
+
+    # Provider-Independent LLM Layer (Phase 6)
+    LLM_ENABLED: bool = False
+    LLM_PROVIDER: Literal["mock", "openai", "anthropic", "gemini", "ollama"] = "mock"
+    LLM_MODEL: str = "finpilot-mock-structured-v1"
+    LLM_API_KEY: str | None = None
+    LLM_BASE_URL: str | None = None
+    LLM_TIMEOUT_SECONDS: float = Field(default=30.0, gt=0, le=300.0)
+    LLM_ALLOW_FALLBACK: bool = False
+    LLM_FALLBACK_PROVIDER: Literal["mock", "openai", "anthropic", "gemini", "ollama"] | None = None
+    LLM_FALLBACK_MODEL: str | None = None
+
     @field_validator("API_V1_PREFIX")
     @classmethod
     def validate_api_prefix(cls, value: str) -> str:
@@ -140,7 +165,18 @@ class Settings(BaseSettings):
             raise ValueError("Value must not be empty")
         return cleaned
 
-    @field_validator("DATABASE_URL", "REDIS_URL", "REDIS_PASSWORD", mode="before")
+    @field_validator(
+        "DATABASE_URL",
+        "REDIS_URL",
+        "REDIS_PASSWORD",
+        "CELERY_BROKER_URL",
+        "CELERY_RESULT_BACKEND",
+        "LLM_API_KEY",
+        "LLM_BASE_URL",
+        "LLM_FALLBACK_PROVIDER",
+        "LLM_FALLBACK_MODEL",
+        mode="before",
+    )
     @classmethod
     def empty_string_to_none(cls, value: object) -> object:
         """Normalize blank optional strings from env files to None."""
@@ -157,6 +193,14 @@ class Settings(BaseSettings):
             raise ValueError("DATABASE_URL must use a postgresql or postgresql+asyncpg scheme")
         if self.REDIS_URL is not None and not self.REDIS_URL.startswith(("redis://", "rediss://")):
             raise ValueError("REDIS_URL must use a redis:// or rediss:// scheme")
+        for label, celery_url in (
+            ("CELERY_BROKER_URL", self.CELERY_BROKER_URL),
+            ("CELERY_RESULT_BACKEND", self.CELERY_RESULT_BACKEND),
+        ):
+            if celery_url is not None and not celery_url.startswith(
+                ("redis://", "rediss://", "memory://", "rpc://")
+            ):
+                raise ValueError(f"{label} must use a supported scheme")
         if self.COOKIE_SAMESITE == "none" and not self.COOKIE_SECURE:
             raise ValueError("COOKIE_SECURE must be true when COOKIE_SAMESITE is 'none'")
         if self.APP_ENV == "production":
@@ -205,6 +249,16 @@ class Settings(BaseSettings):
             password = quote_plus(self.REDIS_PASSWORD)
             return f"redis://:{password}@{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
         return f"redis://{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
+
+    @property
+    def effective_celery_broker_url(self) -> str:
+        """Return the configured Celery broker URL, defaulting to Redis."""
+        return self.CELERY_BROKER_URL or self.effective_redis_url
+
+    @property
+    def effective_celery_result_backend(self) -> str:
+        """Return the configured Celery result backend URL, defaulting to Redis."""
+        return self.CELERY_RESULT_BACKEND or self.effective_redis_url
 
 
 @lru_cache

@@ -18,6 +18,19 @@ from app.models.mcp_server import MCPServer
 from app.models.mcp_tool import MCPTool
 from app.models.mcp_tool_permission import MCPToolPermission
 from app.models.membership import WorkspaceMembership
+from app.models.orchestration import (
+    AgentExecution,
+    AgentOutputRecord,
+    AgentRegistration,
+    ExecutionCheckpoint,
+    LLMExecutionRecord,
+    ResearchRun,
+    WorkflowDependency,
+    WorkflowEvent,
+    WorkflowExecution,
+    WorkflowPlan,
+    WorkflowTask,
+)
 from app.models.portfolio import Portfolio
 from app.models.portfolio_holding import PortfolioHolding
 from app.models.raw_data_record import RawDataRecord
@@ -37,6 +50,9 @@ from app.models.validation_result import ValidationResult
 from app.models.workspace import Workspace
 
 __all__ = [
+    "AgentExecution",
+    "AgentOutputRecord",
+    "AgentRegistration",
     "AuditLog",
     "Base",
     "CalculationRecord",
@@ -46,9 +62,11 @@ __all__ = [
     "DataProcessingStage",
     "EconomicIndicator",
     "EvidenceRecord",
+    "ExecutionCheckpoint",
     "FinancialMetric",
     "FinancialStatement",
     "IngestionRecord",
+    "LLMExecutionRecord",
     "MCPCredential",
     "MCPExecution",
     "MCPServer",
@@ -64,11 +82,17 @@ __all__ = [
     "ReferenceExchange",
     "ReferenceIndustry",
     "ReferenceSector",
+    "ResearchRun",
     "Security",
     "Source",
     "User",
     "UserSession",
     "ValidationResult",
+    "WorkflowDependency",
+    "WorkflowEvent",
+    "WorkflowExecution",
+    "WorkflowPlan",
+    "WorkflowTask",
     "Workspace",
     "WorkspaceMembership",
 ]

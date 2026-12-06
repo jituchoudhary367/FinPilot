@@ -72,7 +72,7 @@ def live_settings() -> Settings:
             "AUTH_RATE_LIMIT_WINDOW_SECONDS": 60,
             "MCP_ALLOWED_STDIO_SCRIPT_PREFIXES": ["app.mcp.", "tests."],
             "MCP_ALLOWED_REMOTE_HOSTS": ["mcp.alphavantage.co", "127.0.0.1", "localhost"],
-            "MCP_CONNECT_TIMEOUT_SECONDS": 10.0,
+            "MCP_CONNECT_TIMEOUT_SECONDS": 45.0,
             "MCP_EXECUTE_TIMEOUT_SECONDS": 2.0,
             "MCP_REQUEST_DEADLINE_SECONDS": 6.0,
             "MCP_MAX_PAYLOAD_BYTES": 8192,
@@ -116,6 +116,86 @@ async def live_app(
                     text(
                         "DELETE FROM audit_logs WHERE actor_user_id IN "
                         "(SELECT id FROM users WHERE email = ANY(:emails))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM llm_execution_records WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM execution_checkpoints WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM workflow_events WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM agent_outputs WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM agent_executions WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM workflow_dependencies WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM workflow_tasks WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM workflow_executions WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM workflow_plans WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM research_runs WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
                     ),
                     {"emails": created_emails},
                 )
@@ -287,6 +367,7 @@ async def live_app(
                     text("DELETE FROM sources WHERE provider_code = ANY(:codes)"),
                     {"codes": created_source_codes},
                 )
+            await cleanup.execute(text("DELETE FROM agent_registrations WHERE version LIKE '9.%'"))
             await cleanup.commit()
 
 

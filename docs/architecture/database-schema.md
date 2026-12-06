@@ -59,3 +59,13 @@ erDiagram
 16. **`reconciliation_records`**: Competing observation comparisons (`no_conflict`, `resolved`, `restated`, `unresolved_conflict`, `incompatible_comparison`), rationale, and preserved historical values.
 17. **`calculation_records`**: Deterministic `Decimal` calculation outputs (`NUMERIC(24, 6)`), formula versions, input observation IDs/values/units/periods, and warnings.
 18. **`data_lineage_links`**: Complete upstream graph connecting domain observations and calculations back to `raw_data_records`, `validation_results`, `reconciliation_records`, `evidence_records`, `mcp_executions`, and `sources`.
+
+## Tables Created in Migration `0006_agent_runtime_orchestrator`
+
+19. **`agent_registrations`**: Global versioned registry (`agent_type, version` unique) seeded with the six canonical specialist/committee agents, capability metadata, tool allowlists, default timeouts, retry caps, and external-tool restriction flags.
+20. **`research_runs`**: Workspace-scoped workflow runs (`workspace_id, idempotency_key` unique), composite FKs to `companies` and `portfolios`, immutable scrubbed `research_context` snapshot, `execution_budget`, 16-state status constraint, and error/cancellation tracking.
+21. **`workflow_plans`**: Versioned execution plan (`selected_agents`, `skipped_agents`, `selection_rationale`, `dag_definition`, `planner_mode`) linked to `research_runs`.
+22. **`workflow_executions`**: Runtime execution record tracking `status`, concurrency cap, active/total/completed/failed/skipped step counters, aggregated prompt/completion tokens, estimated cost USD, `correlation_id`, and `deadline_at`.
+23. **`workflow_tasks`** & **`workflow_dependencies`**: Persistent DAG nodes (`task_key`, `is_optional`, `attempt_count`, `max_retries`, `timeout_seconds`, 11-state status check) and directed dependency edges (`required` | `optional`, `upstream_task_id <> downstream_task_id`).
+24. **`agent_executions`** & **`agent_outputs`**: Per-attempt execution traces (`task_id, attempt_number` unique) and validated structured outputs (`findings`, `assumptions`, `limitations`, `unresolved_questions`, `evidence_refs`, `calculation_refs`, `confidence_score`, `validation_status`).
+25. **`workflow_events`**, **`execution_checkpoints`**, & **`llm_execution_records`**: Append-only (`SELECT, INSERT` only for `finpilot_app` under `FORCE ROW LEVEL SECURITY`) state-transition events, wave recovery checkpoints, and structured LLM telemetry records.

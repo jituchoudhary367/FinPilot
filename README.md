@@ -2,7 +2,7 @@
 
 FinPilot is a multi-agent financial research and decision-support platform.
 
-This repository currently implements **Phase 1 (Project Foundation)**, **Phase 2 (Identity, Workspace Management, Authorization, and Tenant Isolation)**, **Phase 3 (Data Layer, Source Registry, and Evidence Provenance)**, **Phase 4 (Centralized MCP Gateway)**, and **Phase 5 (Financial Data Processing Engine)**. Multi-agent orchestration, evaluation, and reporting are intentionally deferred to subsequent phases.
+This repository currently implements **Phase 1 (Project Foundation)**, **Phase 2 (Identity, Workspace Management, Authorization, and Tenant Isolation)**, **Phase 3 (Data Layer, Source Registry, and Evidence Provenance)**, **Phase 4 (Centralized MCP Gateway)**, **Phase 5 (Financial Data Processing Engine)**, and **Phase 6 (Agent Runtime & Orchestrator)**. Domain financial analysis agents, evaluation harnesses, and reporting UI remain intentionally deferred to subsequent phases.
 
 ---
 
@@ -45,6 +45,13 @@ FinPilot/
 - [Financial Reconciliation Policy](docs/architecture/financial-reconciliation.md)
 - [Deterministic Calculation Engine](docs/architecture/calculation-engine.md)
 - [Evidence Provenance & Lineage](docs/architecture/data-lineage.md)
+- [Agent Runtime Architecture](docs/architecture/agent-runtime.md)
+- [Multi-Agent Orchestrator Architecture](docs/architecture/orchestrator.md)
+- [Workflow Planning & Routing](docs/architecture/workflow-planning.md)
+- [Workflow & Agent State Machines](docs/architecture/workflow-state-machine.md)
+- [Agent Contracts & Context](docs/architecture/agent-contracts.md)
+- [Execution Reliability & Recovery](docs/architecture/execution-reliability.md)
+- [Agent Execution Security](docs/security/agent-execution-security.md)
 
 ### Implemented API Endpoints
 
@@ -59,6 +66,7 @@ FinPilot/
   - Sources, Evidence & Ingestions: `POST/GET /api/v1/sources`, `GET/PATCH /api/v1/sources/{id}`, `POST/GET /api/v1/evidence`, `GET /api/v1/evidence/{id}`, `POST /api/v1/evidence/{id}/validate`, `POST/GET /api/v1/ingestions`, `GET /api/v1/ingestions/{id}`
   - Centralized MCP Gateway: `POST/GET /api/v1/mcp/servers`, `GET/PATCH /api/v1/mcp/servers/{id}`, `POST /api/v1/mcp/servers/{id}/{connect,disconnect,discover}`, `GET /api/v1/mcp/servers/{id}/health`, `GET /api/v1/mcp/tools`, `POST /api/v1/mcp/tools/{id}/{approve,disable}`, `GET/POST/PATCH/DELETE /api/v1/mcp/permissions`, `GET/POST /api/v1/mcp/credentials`, `POST /api/v1/mcp/credentials/{id}/{rotate,revoke}`, `POST /api/v1/mcp/execute`, `GET /api/v1/mcp/executions`, `GET /api/v1/mcp/telemetry`
   - Financial Data Processing Engine: `POST/GET /api/v1/data-processing/runs`, `GET /api/v1/data-processing/runs/{run_id}`, `GET /api/v1/data-processing/runs/{run_id}/stages`, `GET /api/v1/raw-data`, `GET /api/v1/raw-data/{raw_record_id}`, `GET /api/v1/validation/results`, `GET /api/v1/validation/results/{validation_id}`, `GET /api/v1/reconciliation/conflicts`, `GET /api/v1/reconciliation/{reconciliation_id}`, `POST/GET /api/v1/calculations`, `GET /api/v1/calculations/{calculation_id}`, `GET /api/v1/provenance/{entity_type}/{entity_id}`
+  - Agent Runtime & Research Orchestrator: `POST/GET /api/v1/research`, `GET /api/v1/research/{run_id}`, `POST /api/v1/research/{run_id}/cancel`, `GET /api/v1/research/{run_id}/graph`, `GET /api/v1/research/{run_id}/events`, `GET/POST /api/v1/agents`, `GET /api/v1/executions`, `GET /api/v1/executions/{execution_id}`, `GET /api/v1/executions/{execution_id}/llm`
 
 ---
 

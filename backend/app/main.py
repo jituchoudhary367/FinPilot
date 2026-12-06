@@ -10,6 +10,7 @@ from uuid import uuid4
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.agents.registry import build_default_agent_registry
 from app.api.v1.health import root_health_router
 from app.api.v1.router import api_v1_router
 from app.core.config import Settings, get_settings
@@ -17,6 +18,7 @@ from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.db.redis import check_redis_health, close_redis_client, create_redis_client
 from app.db.session import check_database_health, create_db_engine, create_session_factory
+from app.llm.providers import build_llm_provider
 from app.mcp.connection_manager import MCPConnectionManager
 from app.mcp.telemetry import MCPTelemetryRegistry
 
@@ -36,12 +38,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redis_client = create_redis_client(resolved_settings)
         mcp_connection_manager = MCPConnectionManager(resolved_settings)
         mcp_telemetry = MCPTelemetryRegistry()
+        agent_registry = build_default_agent_registry()
+        llm_provider = build_llm_provider(resolved_settings)
 
         application.state.db_engine = db_engine
         application.state.db_session_factory = db_session_factory
         application.state.redis_client = redis_client
         application.state.mcp_connection_manager = mcp_connection_manager
         application.state.mcp_telemetry = mcp_telemetry
+        application.state.agent_registry = agent_registry
+        application.state.llm_provider = llm_provider
 
         logger.info(
             "Starting application",
