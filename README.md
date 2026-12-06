@@ -2,8 +2,6 @@
 
 FinPilot is a multi-agent financial research and decision-support platform.
 
-This repository currently implements **Phase 1 (Project Foundation)**, **Phase 2 (Identity, Workspace Management, Authorization, and Tenant Isolation)**, **Phase 3 (Data Layer, Source Registry, and Evidence Provenance)**, **Phase 4 (Centralized MCP Gateway)**, **Phase 5 (Financial Data Processing Engine)**, **Phase 6 (Agent Runtime & Orchestrator)**, and **Phase 7 (Specialized Financial Research Agents)**. Evaluation harnesses, reporting UI, and human approval workflows remain intentionally deferred to subsequent phases.
-
 ---
 
 ## Architecture Overview
