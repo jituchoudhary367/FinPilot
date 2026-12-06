@@ -2,7 +2,7 @@
 
 FinPilot is a multi-agent financial research and decision-support platform.
 
-This repository currently implements **Phase 1 (Project Foundation)**, **Phase 2 (Identity, Workspace Management, Authorization, and Tenant Isolation)**, **Phase 3 (Data Layer, Source Registry, and Evidence Provenance)**, **Phase 4 (Centralized MCP Gateway)**, **Phase 5 (Financial Data Processing Engine)**, and **Phase 6 (Agent Runtime & Orchestrator)**. Domain financial analysis agents, evaluation harnesses, and reporting UI remain intentionally deferred to subsequent phases.
+This repository currently implements **Phase 1 (Project Foundation)**, **Phase 2 (Identity, Workspace Management, Authorization, and Tenant Isolation)**, **Phase 3 (Data Layer, Source Registry, and Evidence Provenance)**, **Phase 4 (Centralized MCP Gateway)**, **Phase 5 (Financial Data Processing Engine)**, **Phase 6 (Agent Runtime & Orchestrator)**, and **Phase 7 (Specialized Financial Research Agents)**. Evaluation harnesses, reporting UI, and human approval workflows remain intentionally deferred to subsequent phases.
 
 ---
 
@@ -52,6 +52,14 @@ FinPilot/
 - [Agent Contracts & Context](docs/architecture/agent-contracts.md)
 - [Execution Reliability & Recovery](docs/architecture/execution-reliability.md)
 - [Agent Execution Security](docs/security/agent-execution-security.md)
+- [Shared Agent Contracts](docs/agents/shared-agent-contracts.md)
+- [Evidence & Standardized Findings](docs/agents/evidence-and-findings.md)
+- [Market Research Agent](docs/agents/market-research-agent.md)
+- [Financial Statement Agent](docs/agents/financial-statement-agent.md)
+- [Risk Analysis Agent](docs/agents/risk-analysis-agent.md)
+- [Portfolio Analysis Agent](docs/agents/portfolio-analysis-agent.md)
+- [Economic Research Agent](docs/agents/economic-research-agent.md)
+- [Investment Committee Agent](docs/agents/investment-committee-agent.md)
 
 ### Implemented API Endpoints
 

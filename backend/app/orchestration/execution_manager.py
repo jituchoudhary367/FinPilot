@@ -400,19 +400,31 @@ class ExecutionManager:
         for rec in existing_outputs:
             t_node = tasks_by_id.get(rec.task_id)
             if t_node is not None:
+                raw_meta = dict(rec.raw_payload or {})
+                domain_data = raw_meta.get("domain_analysis") or (
+                    raw_meta.get("metadata") or {}
+                ).get("domain_analysis", {})
                 upstream_summaries[t_node.task_key] = UpstreamOutputSummary(
                     task_key=t_node.task_key,
                     agent_type=rec.agent_type,
                     agent_version=rec.agent_version,
                     status=AgentExecutionStatus(t_node.status),
                     summary=rec.summary,
-                    findings=[],
+                    findings=list(rec.findings or []),
                     assumptions=list(rec.assumptions or []),
                     limitations=list(rec.limitations or []),
                     unresolved_questions=list(rec.unresolved_questions or []),
                     confidence_score=rec.confidence_score,
-                    evidence_ids=[],
-                    calculation_ids=[],
+                    evidence_ids=[
+                        UUID(str(ref["evidence_id"]))
+                        for ref in list(rec.evidence_refs or [])
+                        if isinstance(ref, dict) and ref.get("evidence_id")
+                    ],
+                    calculation_ids=[UUID(str(c)) for c in list(rec.calculation_refs or [])],
+                    evidence_refs=[
+                        ref for ref in list(rec.evidence_refs or []) if isinstance(ref, dict)
+                    ],
+                    domain_analysis=domain_data if isinstance(domain_data, dict) else {},
                 )
 
         existing_ckpt_count = len(
@@ -754,7 +766,12 @@ class ExecutionManager:
                                 for ref in vout.evidence_refs
                                 if ref.evidence_id is not None
                             ],
-                            calculation_refs=vout.calculation_refs,
+                            calculation_ids=vout.calculation_refs,
+                            evidence_refs=vout.evidence_refs,
+                            domain_analysis=(
+                                vout.domain_analysis
+                                or dict(vout.metadata.get("domain_analysis") or {})
+                            ),
                         )
                         continue
 

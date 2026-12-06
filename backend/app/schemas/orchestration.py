@@ -74,12 +74,22 @@ class EvidenceReference(BaseModel):
 class AgentFinding(BaseModel):
     """Single structured analytical finding distinguished from assumptions and limitations."""
 
+    finding_id: str | None = None
+    research_id: UUID | None = None
+    agent_id: str | None = None
     title: str = Field(min_length=1, max_length=200)
     statement: str = Field(min_length=1, max_length=2000)
     finding_type: str = Field(default="observation", max_length=48)
+    claim_type: str = Field(default="interpretation", max_length=40)
     confidence: float = Field(default=0.5, ge=0.0, le=1.0)
     evidence_refs: list[UUID] = Field(default_factory=list)
+    metric_refs: list[UUID] = Field(default_factory=list)
     calculation_refs: list[UUID] = Field(default_factory=list)
+    reporting_period: str | None = None
+    source_publication_date: str | None = None
+    retrieval_timestamp: str | None = None
+    rationale: str | None = None
+    limitations: list[str] = Field(default_factory=list)
 
 
 class ResearchContext(BaseModel):
@@ -128,6 +138,8 @@ class UpstreamOutputSummary(BaseModel):
     confidence_score: float = Field(ge=0.0, le=1.0)
     evidence_ids: list[UUID] = Field(default_factory=list)
     calculation_ids: list[UUID] = Field(default_factory=list)
+    evidence_refs: list[EvidenceReference] = Field(default_factory=list)
+    domain_analysis: dict[str, Any] = Field(default_factory=dict)
 
 
 class AgentInput(BaseModel):
@@ -179,6 +191,7 @@ class AgentOutput(BaseModel):
     confidence_rationale: str = Field(min_length=1, max_length=1000)
     tool_calls: list[dict[str, Any]] = Field(default_factory=list)
     llm_usage: dict[str, Any] = Field(default_factory=dict)
+    domain_analysis: dict[str, Any] = Field(default_factory=dict)
     metadata: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("metadata", mode="before")

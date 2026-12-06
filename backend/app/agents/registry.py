@@ -445,8 +445,29 @@ DEFAULT_AGENT_SPECS: tuple[AgentSpec, ...] = (
 
 
 def build_default_agent_registry() -> AgentRegistry:
-    """Construct the standard FinPilot AgentRegistry preloaded with baseline agent contracts."""
+    """Construct the FinPilot AgentRegistry preloaded with the six specialized agents."""
+    from app.agents.economic_research.agent import EconomicResearchAgent
+    from app.agents.financial_statement.agent import FinancialStatementAgent
+    from app.agents.investment_committee.agent import InvestmentCommitteeAgent
+    from app.agents.market_research.agent import MarketResearchAgent
+    from app.agents.portfolio_analysis.agent import PortfolioAnalysisAgent
+    from app.agents.risk_analysis.agent import RiskAnalysisAgent
+
     registry = AgentRegistry()
+    specialized_agents: tuple[BaseResearchAgent, ...] = (
+        MarketResearchAgent(),
+        FinancialStatementAgent(),
+        RiskAnalysisAgent(),
+        PortfolioAnalysisAgent(),
+        EconomicResearchAgent(),
+        InvestmentCommitteeAgent(),
+    )
+    registered_types: set[AgentType] = set()
+    for agent in specialized_agents:
+        registry.register(agent)
+        registered_types.add(agent.spec.agent_type)
+
     for spec in DEFAULT_AGENT_SPECS:
-        registry.register(_ScaffoldResearchAgent(spec))
+        if spec.agent_type not in registered_types:
+            registry.register(_ScaffoldResearchAgent(spec))
     return registry

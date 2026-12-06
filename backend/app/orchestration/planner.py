@@ -323,34 +323,49 @@ class WorkflowPlanner:
             )
 
         elif category == ResearchCategory.PORTFOLIO_ANALYSIS:
-            add_selected(
-                AgentType.PORTFOLIO_ANALYSIS, reason="Holdings and exposure analysis.", priority=10
+            has_portfolio_input = payload.target_portfolio_id is not None or bool(
+                payload.parameters.get("portfolio_holdings")
             )
             add_selected(
                 AgentType.MARKET_RESEARCH,
-                reason="Market pricing context for holdings.",
-                is_optional=True,
+                reason="Market pricing context for portfolio scope.",
+                is_optional=not has_portfolio_input,
                 priority=10,
             )
-            add_selected(
-                AgentType.RISK_ANALYSIS,
-                reason="Portfolio risk and concentration check.",
-                priority=50,
-            )
-            edges.extend(
-                [
-                    PlannedDependencyEdge(
-                        upstream_task_key=str(AgentType.PORTFOLIO_ANALYSIS),
-                        downstream_task_key=str(AgentType.RISK_ANALYSIS),
-                        dependency_type=DependencyType.REQUIRED,
-                    ),
-                    PlannedDependencyEdge(
-                        upstream_task_key=str(AgentType.MARKET_RESEARCH),
-                        downstream_task_key=str(AgentType.RISK_ANALYSIS),
-                        dependency_type=DependencyType.OPTIONAL,
-                    ),
-                ]
-            )
+            if has_portfolio_input:
+                add_selected(
+                    AgentType.PORTFOLIO_ANALYSIS,
+                    reason="Holdings and exposure analysis for supplied portfolio.",
+                    priority=10,
+                )
+                add_selected(
+                    AgentType.RISK_ANALYSIS,
+                    reason="Portfolio risk and concentration check.",
+                    priority=50,
+                )
+                edges.extend(
+                    [
+                        PlannedDependencyEdge(
+                            upstream_task_key=str(AgentType.PORTFOLIO_ANALYSIS),
+                            downstream_task_key=str(AgentType.RISK_ANALYSIS),
+                            dependency_type=DependencyType.REQUIRED,
+                        ),
+                        PlannedDependencyEdge(
+                            upstream_task_key=str(AgentType.MARKET_RESEARCH),
+                            downstream_task_key=str(AgentType.RISK_ANALYSIS),
+                            dependency_type=DependencyType.OPTIONAL,
+                        ),
+                    ]
+                )
+            else:
+                add_skipped(
+                    AgentType.PORTFOLIO_ANALYSIS,
+                    "Portfolio data unavailable; skipped rather than fabricating holdings.",
+                )
+                add_skipped(
+                    AgentType.RISK_ANALYSIS,
+                    "Portfolio risk skipped because no portfolio target or holdings were supplied.",
+                )
             add_skipped(
                 AgentType.FINANCIAL_STATEMENT,
                 "Portfolio-level run skips single-company filing stage.",
