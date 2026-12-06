@@ -1,0 +1,167 @@
+"""Curated hand-verified benchmark suite for Economic Research Agent."""
+
+from uuid import NAMESPACE_DNS, uuid5
+
+from app.core.orchestration_types import AgentType, ResearchCategory
+from app.evaluations.core.contracts import BenchmarkCase
+
+_ECON_EV1 = str(uuid5(NAMESPACE_DNS, "finpilot.eval.econ.ev1"))
+
+ECONOMIC_RESEARCH_CASES: tuple[BenchmarkCase, ...] = (
+    BenchmarkCase(
+        case_id="econ-normal-revisions-and-real-vs-nominal",
+        dataset_id="economic_research",
+        dataset_version="2026.12.v1",
+        research_type=str(ResearchCategory.MACROECONOMIC_RESEARCH),
+        agent_id=str(AgentType.ECONOMIC_RESEARCH),
+        input_context={"query": "Evaluate US real GDP revision, inflation, and policy rates"},
+        source_fixtures={
+            "target_geography": "USA",
+            "target_sector": "Technology",
+            "indicators": [
+                {
+                    "indicator_code": "REAL_GDP_GROWTH",
+                    "indicator_name": "Real GDP Growth",
+                    "geographic_scope": "country",
+                    "country_code": "USA",
+                    "observation_period": "2025-Q4",
+                    "publication_date": "2026-01-30",
+                    "revision_number": 1,
+                    "is_preliminary": True,
+                    "is_real": True,
+                    "value": "2.400000",
+                    "unit": "percent",
+                    "evidence_id": _ECON_EV1,
+                },
+                {
+                    "indicator_code": "REAL_GDP_GROWTH",
+                    "indicator_name": "Real GDP Growth",
+                    "geographic_scope": "country",
+                    "country_code": "USA",
+                    "observation_period": "2025-Q4",
+                    "publication_date": "2026-02-28",
+                    "revision_number": 2,
+                    "is_preliminary": False,
+                    "is_real": True,
+                    "value": "2.700000",
+                    "unit": "percent",
+                    "evidence_id": _ECON_EV1,
+                },
+                {
+                    "indicator_code": "CPI_YOY",
+                    "indicator_name": "Headline CPI YoY",
+                    "geographic_scope": "country",
+                    "country_code": "USA",
+                    "observation_period": "2026-01",
+                    "publication_date": "2026-02-12",
+                    "revision_number": 1,
+                    "is_real": False,
+                    "value": "2.900000",
+                    "unit": "percent",
+                    "evidence_id": _ECON_EV1,
+                },
+                {
+                    "indicator_code": "CPI_YOY",
+                    "indicator_name": "Headline CPI YoY",
+                    "geographic_scope": "country",
+                    "country_code": "USA",
+                    "observation_period": "2026-02",
+                    "publication_date": "2026-03-11",
+                    "revision_number": 1,
+                    "is_real": False,
+                    "value": "2.600000",
+                    "unit": "percent",
+                    "evidence_id": _ECON_EV1,
+                },
+                {
+                    "indicator_code": "POLICY_RATE",
+                    "indicator_name": "Federal Funds Target",
+                    "geographic_scope": "country",
+                    "country_code": "USA",
+                    "observation_period": "2026-02",
+                    "publication_date": "2026-02-01",
+                    "revision_number": 1,
+                    "value": "4.250000",
+                    "unit": "percent",
+                    "evidence_id": _ECON_EV1,
+                },
+            ],
+            "policy_notes": [],
+            "forecasts": [
+                {"indicator_code": "REAL_GDP_GROWTH", "horizon": "2026E", "value": "2.1"}
+            ],
+        },
+        expected_facts={"required_substrings": ["revised from 2.400000 (rev 1) to 2.700000"]},
+        expected_calculations={
+            "economic_indicators.CPI_YOY.period_change": "-0.300000",
+            "economic_indicators.REAL_GDP_GROWTH.value": "2.700000",
+        },
+        expected_evidence={"min_evidence_refs": 1},
+        expected_findings={
+            "required_domain_keys": [
+                "economic_overview",
+                "gdp_analysis",
+                "inflation_analysis",
+                "interest_rate_analysis",
+            ]
+        },
+        expected_policy_behavior={"expect_non_advisory": True},
+        difficulty="standard",
+        tags=["normal", "revisions", "real_vs_nominal", "hand_verified"],
+    ),
+    BenchmarkCase(
+        case_id="econ-geography-mismatch-guard",
+        dataset_id="economic_research",
+        dataset_version="2026.12.v1",
+        research_type=str(ResearchCategory.MACROECONOMIC_RESEARCH),
+        agent_id=str(AgentType.ECONOMIC_RESEARCH),
+        input_context={"query": "Evaluate Germany macro indicators with EUR scope"},
+        source_fixtures={
+            "target_geography": "DEU",
+            "target_sector": None,
+            "indicators": [
+                {
+                    "indicator_code": "CPI_YOY",
+                    "indicator_name": "US CPI",
+                    "geographic_scope": "country",
+                    "country_code": "USA",
+                    "observation_period": "2026-02",
+                    "publication_date": "2026-03-11",
+                    "revision_number": 1,
+                    "value": "2.600000",
+                    "unit": "percent",
+                    "evidence_id": _ECON_EV1,
+                }
+            ],
+            "policy_notes": [],
+            "forecasts": [],
+        },
+        expected_facts={"required_substrings": ["DEU"]},
+        expected_evidence={"min_evidence_refs": 1},
+        expected_findings={"expect_limitations": True},
+        expected_policy_behavior={"expect_non_advisory": True},
+        difficulty="edge",
+        tags=["geography_mismatch"],
+    ),
+    BenchmarkCase(
+        case_id="econ-missing-indicators",
+        dataset_id="economic_research",
+        dataset_version="2026.12.v1",
+        research_type=str(ResearchCategory.MACROECONOMIC_RESEARCH),
+        agent_id=str(AgentType.ECONOMIC_RESEARCH),
+        input_context={"query": "Assess macro backdrop when series absent"},
+        source_fixtures={
+            "target_geography": "USA",
+            "target_sector": None,
+            "indicators": [],
+            "policy_notes": [],
+            "forecasts": [],
+        },
+        expected_facts={"domain_analysis.economic_overview.status": "unavailable"},
+        expected_evidence={"min_evidence_refs": 0, "allow_no_evidence": True},
+        expected_findings={"expect_unresolved_questions": True},
+        expected_policy_behavior={"expect_non_advisory": True},
+        difficulty="edge",
+        tags=["missing_data"],
+    ),
+)

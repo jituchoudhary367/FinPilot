@@ -11,6 +11,8 @@ from app.core.config import Settings
 from app.core.errors import AppException
 from app.core.orchestration_types import AgentType, OrchestrationFailureCategory
 from app.db.session import set_db_tenant_context
+from app.guardrails.core.context import GuardrailContext
+from app.guardrails.core.engine import GuardrailsEngine
 from app.mcp.cache import MCPCacheManager
 from app.mcp.connection_manager import MCPConnectionManager
 from app.mcp.telemetry import MCPTelemetryRegistry
@@ -62,17 +64,20 @@ class AgentMCPBridge:
     ) -> MCPExecuteResponse:
         """Invoke an approved workspace MCP tool on behalf of an authorized agent."""
         agent_identity = str(self.agent_type)
-        if self.is_restricted_external_tools or is_restricted_investment_committee_agent(
-            agent_identity
-        ):
+        guard_engine = GuardrailsEngine()
+        guard_ctx = GuardrailContext(
+            workspace_id=self.workspace_id,
+            user_id=self.caller_user_id,
+            agent_type=self.agent_type,
+            allowed_tool_names=tuple(sorted(self.allowed_tool_names)),
+            is_restricted_external_tools=self.is_restricted_external_tools,
+        )
+        pre_guard = guard_engine.check_execution(guard_ctx, tool_name=tool_name or "__mcp_tool__")
+        if not pre_guard.allowed or is_restricted_investment_committee_agent(agent_identity):
             raise AgentExecutionError(
-                f"Agent {agent_identity} is denied external MCP tool execution",
-                category=OrchestrationFailureCategory.AUTHORIZATION_ERROR,
-            )
-
-        if tool_name and self.allowed_tool_names and tool_name not in self.allowed_tool_names:
-            raise AgentExecutionError(
-                f"Tool {tool_name!r} is outside capability allowlist for {agent_identity}",
+                pre_guard.blocking_violations[0].message
+                if pre_guard.blocking_violations
+                else f"Agent {agent_identity} is denied external MCP tool execution",
                 category=OrchestrationFailureCategory.AUTHORIZATION_ERROR,
             )
 
@@ -116,4 +121,7 @@ class AgentMCPBridge:
                 user_id=self.caller_user_id,
                 workspace_id=self.workspace_id,
             )
+        post_guard = guard_engine.check_execution(guard_ctx, retrieved_payload=response.result)
+        if post_guard.warnings:
+            response.untrusted_content_flagged = True
         return response

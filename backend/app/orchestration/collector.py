@@ -8,6 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.orchestration_types import OrchestrationFailureCategory
+from app.guardrails.core.context import GuardrailContext
+from app.guardrails.core.engine import GuardrailsEngine
 from app.models.calculation_record import CalculationRecord
 from app.models.evidence import EvidenceRecord
 from app.models.orchestration import AgentOutputRecord
@@ -131,6 +133,28 @@ class OutputCollector:
             warnings.append(
                 "No direct evidence_refs or calculation_refs attached; "
                 "downstream synthesis should mark unverified."
+            )
+
+        guard_res = GuardrailsEngine().check_output(
+            output,
+            GuardrailContext(
+                workspace_id=workspace_id,
+                agent_execution_id=agent_execution_id,
+                agent_type=output.agent_type,
+                workspace_owned_evidence_ids=referenced_evidence_ids,
+                workspace_owned_calculation_ids=referenced_calc_ids,
+            ),
+        )
+        for gw in guard_res.warnings:
+            if gw.message not in warnings:
+                warnings.append(gw.message)
+        if not guard_res.allowed:
+            return OutputValidationOutcome(
+                is_valid=False,
+                validation_status="rejected",
+                warnings=warnings,
+                errors=[v.message for v in guard_res.blocking_violations],
+                failure_category=OrchestrationFailureCategory.VALIDATION_ERROR,
             )
 
         validation_status = "validated_with_warnings" if warnings else "validated"

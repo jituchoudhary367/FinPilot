@@ -161,10 +161,12 @@ def analyze_market_research(
         if prices and max(prices) > Decimal("0"):
             spread_pct = ((max(prices) - min(prices)) / max(prices)) * Decimal("100")
             if spread_pct > Decimal("5"):
-                warnings.append(
+                msg = (
                     f"Conflicting MCP quote prices detected (spread={spread_pct:.2f}%); "
                     "preserved all sources."
                 )
+                warnings.append(msg)
+                limitations.append(msg)
 
     if not disclosures and not price_points and not mcp_quotes and company_info is None:
         unresolved_questions.append(

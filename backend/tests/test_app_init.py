@@ -88,6 +88,20 @@ def test_app_registers_only_foundational_endpoints(test_settings: Settings) -> N
         "/api/v1/executions",
         "/api/v1/executions/{execution_id}",
         "/api/v1/executions/{execution_id}/llm",
+        "/api/v1/evaluations/runs",
+        "/api/v1/evaluations/runs/{run_id}",
+        "/api/v1/evaluations/datasets",
+        "/api/v1/evaluations/agents/{agent_id}",
+        "/api/v1/evaluations/regressions",
+        "/api/v1/evaluations/regressions/compare",
+        "/api/v1/research/{research_id}/qa",
+        "/api/v1/research/{research_id}/qa/run",
+        "/api/v1/research/{research_id}/claims",
+        "/api/v1/research/{research_id}/verification",
+        "/api/v1/guardrails/policies",
+        "/api/v1/guardrails/violations",
+        "/api/v1/quality/metrics",
+        "/api/v1/quality/feedback",
     }
 
 

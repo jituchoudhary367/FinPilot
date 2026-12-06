@@ -44,6 +44,7 @@ from app.orchestration.collector import OutputCollector
 from app.orchestration.dag import WorkflowDAG
 from app.orchestration.scheduler import ExecutionScheduler
 from app.orchestration.state_machine import assert_agent_transition, assert_workflow_transition
+from app.qa.remediation import determine_remediation_action
 from app.schemas.orchestration import (
     AgentInput,
     ExecutionBudget,
@@ -53,6 +54,7 @@ from app.schemas.orchestration import (
     UpstreamOutputSummary,
     scrub_sensitive_data,
 )
+from app.services.quality_service import run_and_persist_research_qa
 
 
 async def _commit_and_rebind(
@@ -914,6 +916,32 @@ class ExecutionManager:
             correlation_id=corr,
         )
 
+        qa_row, qa_eval = await run_and_persist_research_qa(
+            db,
+            workspace_id=run.workspace_id,
+            run=run,
+            execution=execution,
+            tasks=tasks,
+            actor_user_id=effective_user_id,
+        )
+        await self.emit_event(
+            db,
+            workspace_id=run.workspace_id,
+            run_id=run.id,
+            execution_id=execution.id,
+            correlation_id=corr,
+            event_type="workflow.qa_evaluated",
+            actor_id=str(effective_user_id) if effective_user_id else None,
+            payload={
+                "qa_id": str(qa_row.id),
+                "qa_version": qa_row.qa_version,
+                "qa_status": str(qa_eval.qa_status),
+                "hard_failure_count": len(qa_eval.hard_failures),
+                "warning_count": len(qa_eval.warnings),
+            },
+        )
+        remediation = determine_remediation_action(qa_eval, current_qa_version=qa_row.qa_version)
+
         required_failures = [
             t
             for t in tasks
@@ -967,6 +995,17 @@ class ExecutionManager:
                 to_state=ResearchWorkflowStatus.PARTIALLY_COMPLETED,
                 correlation_id=corr,
                 payload={"optional_failed_keys": [t.task_key for t in optional_failures]},
+            )
+        elif remediation.should_block_output:
+            await self.transition_workflow(
+                db,
+                run=run,
+                execution=execution,
+                to_state=ResearchWorkflowStatus.REJECTED,
+                correlation_id=corr,
+                error_category=OrchestrationFailureCategory.VALIDATION_ERROR,
+                error_message=remediation.reason,
+                payload={"qa_id": str(qa_row.id), "qa_status": str(qa_eval.qa_status)},
             )
         else:
             await self.transition_workflow(

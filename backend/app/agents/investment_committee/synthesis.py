@@ -49,6 +49,11 @@ def synthesize_committee_assessment(
             "Re-run or resolve failed/incomplete specialist stage(s): "
             f"{', '.join(failed_or_incomplete)}."
         )
+    elif not valid_upstream:
+        limitations.append("No upstream specialist outputs supplied for synthesis.")
+        unresolved_questions.append(
+            "Upstream specialist research outputs are required before synthesis can proceed."
+        )
 
     # Track unique evidence citations & detect duplicated citations across agents.
     evidence_to_agents: dict[str, list[str]] = {}

@@ -60,6 +60,16 @@ FinPilot/
 - [Portfolio Analysis Agent](docs/agents/portfolio-analysis-agent.md)
 - [Economic Research Agent](docs/agents/economic-research-agent.md)
 - [Investment Committee Agent](docs/agents/investment-committee-agent.md)
+- [Guardrails Architecture](docs/quality/guardrails-architecture.md)
+- [Financial Research Safety Policies](docs/quality/financial-research-policies.md)
+- [Evidence & Claim Verification](docs/quality/evidence-verification.md)
+- [Automated Evaluation Harness](docs/quality/evaluation-harness.md)
+- [Evaluation Datasets](docs/quality/evaluation-datasets.md)
+- [Agent Evaluation Metrics](docs/quality/agent-evaluation-metrics.md)
+- [Research Quality Assurance](docs/quality/research-qa.md)
+- [Quality Gates & Thresholds](docs/quality/quality-gates.md)
+- [Regression Tracking & Feedback](docs/quality/regression-testing.md)
+- [Adversarial & Red-Team Testing](docs/quality/adversarial-testing.md)
 
 ### Implemented API Endpoints
 
@@ -75,6 +85,7 @@ FinPilot/
   - Centralized MCP Gateway: `POST/GET /api/v1/mcp/servers`, `GET/PATCH /api/v1/mcp/servers/{id}`, `POST /api/v1/mcp/servers/{id}/{connect,disconnect,discover}`, `GET /api/v1/mcp/servers/{id}/health`, `GET /api/v1/mcp/tools`, `POST /api/v1/mcp/tools/{id}/{approve,disable}`, `GET/POST/PATCH/DELETE /api/v1/mcp/permissions`, `GET/POST /api/v1/mcp/credentials`, `POST /api/v1/mcp/credentials/{id}/{rotate,revoke}`, `POST /api/v1/mcp/execute`, `GET /api/v1/mcp/executions`, `GET /api/v1/mcp/telemetry`
   - Financial Data Processing Engine: `POST/GET /api/v1/data-processing/runs`, `GET /api/v1/data-processing/runs/{run_id}`, `GET /api/v1/data-processing/runs/{run_id}/stages`, `GET /api/v1/raw-data`, `GET /api/v1/raw-data/{raw_record_id}`, `GET /api/v1/validation/results`, `GET /api/v1/validation/results/{validation_id}`, `GET /api/v1/reconciliation/conflicts`, `GET /api/v1/reconciliation/{reconciliation_id}`, `POST/GET /api/v1/calculations`, `GET /api/v1/calculations/{calculation_id}`, `GET /api/v1/provenance/{entity_type}/{entity_id}`
   - Agent Runtime & Research Orchestrator: `POST/GET /api/v1/research`, `GET /api/v1/research/{run_id}`, `POST /api/v1/research/{run_id}/cancel`, `GET /api/v1/research/{run_id}/graph`, `GET /api/v1/research/{run_id}/events`, `GET/POST /api/v1/agents`, `GET /api/v1/executions`, `GET /api/v1/executions/{execution_id}`, `GET /api/v1/executions/{execution_id}/llm`
+  - Guardrails, Evaluations & Research QA: `GET /api/v1/guardrails/policies`, `GET /api/v1/guardrails/violations`, `GET/POST /api/v1/research/{research_id}/qa{/run}`, `GET /api/v1/research/{research_id}/claims`, `GET /api/v1/research/{research_id}/verification`, `GET/POST /api/v1/evaluations/runs`, `GET /api/v1/evaluations/runs/{run_id}`, `GET /api/v1/evaluations/datasets`, `GET /api/v1/evaluations/agents/{agent_id}`, `GET/POST /api/v1/evaluations/regressions{/compare}`, `GET /api/v1/quality/metrics`, `GET/POST /api/v1/quality/feedback`
 
 ---
 

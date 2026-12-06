@@ -32,6 +32,9 @@ class Permission(StrEnum):
     RESEARCH_CANCEL = "research:cancel"
     AGENT_READ = "agent:read"
     AGENT_MANAGE = "agent:manage"
+    QUALITY_READ = "quality:read"
+    QUALITY_MANAGE = "quality:manage"
+    EVALUATION_RUN = "evaluation:run"
     RESOURCE_READ = "resource:read"
     RESOURCE_WRITE = "resource:write"
 
@@ -56,6 +59,9 @@ ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
             Permission.RESEARCH_CANCEL,
             Permission.AGENT_READ,
             Permission.AGENT_MANAGE,
+            Permission.QUALITY_READ,
+            Permission.QUALITY_MANAGE,
+            Permission.EVALUATION_RUN,
             Permission.RESOURCE_READ,
             Permission.RESOURCE_WRITE,
         }
@@ -77,6 +83,9 @@ ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
             Permission.RESEARCH_CANCEL,
             Permission.AGENT_READ,
             Permission.AGENT_MANAGE,
+            Permission.QUALITY_READ,
+            Permission.QUALITY_MANAGE,
+            Permission.EVALUATION_RUN,
             Permission.RESOURCE_READ,
             Permission.RESOURCE_WRITE,
         }
@@ -93,6 +102,9 @@ ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
             Permission.RESEARCH_MANAGE,
             Permission.RESEARCH_CANCEL,
             Permission.AGENT_READ,
+            Permission.QUALITY_READ,
+            Permission.QUALITY_MANAGE,
+            Permission.EVALUATION_RUN,
             Permission.RESOURCE_READ,
             Permission.RESOURCE_WRITE,
         }
@@ -105,6 +117,7 @@ ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
             Permission.PROCESSING_READ,
             Permission.RESEARCH_READ,
             Permission.AGENT_READ,
+            Permission.QUALITY_READ,
             Permission.RESOURCE_READ,
         }
     ),

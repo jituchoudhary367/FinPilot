@@ -121,6 +121,70 @@ async def live_app(
                 )
                 await cleanup.execute(
                     text(
+                        "DELETE FROM quality_feedback WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM regression_comparisons WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM evaluation_case_results WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM evaluation_runs WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM quality_gate_outcomes WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM claim_verifications WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM research_qa_reports WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM guardrail_violations WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
                         "DELETE FROM llm_execution_records WHERE workspace_id IN "
                         "(SELECT id FROM workspaces WHERE owner_id IN "
                         "(SELECT id FROM users WHERE email = ANY(:emails)))"

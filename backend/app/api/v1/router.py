@@ -10,6 +10,7 @@ from app.api.v1.endpoints.mcp import mcp_router
 from app.api.v1.endpoints.portfolios import portfolios_router
 from app.api.v1.endpoints.processing import processing_router
 from app.api.v1.endpoints.provenance import provenance_router
+from app.api.v1.endpoints.quality import quality_router
 from app.api.v1.endpoints.research import research_router
 from app.api.v1.health import v1_health_router
 from app.api.v1.workspaces import workspaces_router
@@ -26,3 +27,4 @@ api_v1_router.include_router(provenance_router)
 api_v1_router.include_router(mcp_router)
 api_v1_router.include_router(processing_router)
 api_v1_router.include_router(research_router)
+api_v1_router.include_router(quality_router)

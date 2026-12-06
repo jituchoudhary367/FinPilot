@@ -17,6 +17,8 @@ from app.core.orchestration_types import (
     ResearchWorkflowStatus,
 )
 from app.db.session import set_db_tenant_context
+from app.guardrails.core.context import GuardrailContext
+from app.guardrails.core.engine import GuardrailsEngine
 from app.llm.base import LLMProvider
 from app.mcp.cache import MCPCacheManager
 from app.mcp.connection_manager import MCPConnectionManager
@@ -58,6 +60,7 @@ from app.schemas.orchestration import (
     WorkflowTaskResponse,
 )
 from app.services.audit import add_audit_event
+from app.services.quality_service import persist_guardrail_result
 from app.workers.tasks import execute_workflow_task
 
 
@@ -213,6 +216,40 @@ async def create_research_run(
 
     await _validate_workspace_targets(db, workspace_id=workspace_id, payload=payload)
 
+    guardrails_engine = GuardrailsEngine()
+    input_guard = guardrails_engine.check_input(
+        payload,
+        GuardrailContext(
+            workspace_id=workspace_id,
+            user_id=user_id,
+            workspace_owned_evidence_ids=set(payload.evidence_ids),
+            workspace_owned_calculation_ids=set(payload.calculation_ids),
+        ),
+    )
+    if not input_guard.allowed:
+        await persist_guardrail_result(
+            db,
+            workspace_id=workspace_id,
+            result=input_guard,
+            actor_user_id=user_id,
+        )
+        add_audit_event(
+            db,
+            action="guardrail.input_blocked",
+            outcome="denied",
+            workspace_id=workspace_id,
+            actor_user_id=user_id,
+            resource_type="research_request",
+            request_id=request_id,
+            metadata={"rules": [v.rule_code for v in input_guard.blocking_violations]},
+        )
+        await db.commit()
+        raise AppException(
+            "; ".join(v.message for v in input_guard.blocking_violations),
+            status_code=422,
+            code="guardrail_input_blocked",
+        )
+
     budget = payload.budget or ExecutionBudget(
         max_steps=settings.ORCHESTRATOR_DEFAULT_MAX_STEPS,
         max_duration_seconds=settings.ORCHESTRATOR_WORKFLOW_DEADLINE_SECONDS,
@@ -256,6 +293,14 @@ async def create_research_run(
     )
     db.add(run)
     await db.flush()
+    if input_guard.warnings:
+        await persist_guardrail_result(
+            db,
+            workspace_id=workspace_id,
+            result=input_guard,
+            research_id=run.id,
+            actor_user_id=user_id,
+        )
 
     manager = ExecutionManager(
         registry=registry,

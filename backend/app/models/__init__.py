@@ -33,6 +33,19 @@ from app.models.orchestration import (
 )
 from app.models.portfolio import Portfolio
 from app.models.portfolio_holding import PortfolioHolding
+from app.models.quality import (
+    ClaimVerificationRecord,
+    EvaluationCaseResult,
+    EvaluationDataset,
+    EvaluationDatasetVersion,
+    EvaluationRun,
+    GuardrailPolicyVersion,
+    GuardrailViolation,
+    QualityFeedbackRecord,
+    QualityGateOutcome,
+    RegressionComparison,
+    ResearchQAReport,
+)
 from app.models.raw_data_record import RawDataRecord
 from app.models.reconciliation_record import ReconciliationRecord
 from app.models.reference import (
@@ -56,15 +69,22 @@ __all__ = [
     "AuditLog",
     "Base",
     "CalculationRecord",
+    "ClaimVerificationRecord",
     "Company",
     "DataLineageLink",
     "DataProcessingRun",
     "DataProcessingStage",
     "EconomicIndicator",
+    "EvaluationCaseResult",
+    "EvaluationDataset",
+    "EvaluationDatasetVersion",
+    "EvaluationRun",
     "EvidenceRecord",
     "ExecutionCheckpoint",
     "FinancialMetric",
     "FinancialStatement",
+    "GuardrailPolicyVersion",
+    "GuardrailViolation",
     "IngestionRecord",
     "LLMExecutionRecord",
     "MCPCredential",
@@ -75,6 +95,8 @@ __all__ = [
     "MarketData",
     "Portfolio",
     "PortfolioHolding",
+    "QualityFeedbackRecord",
+    "QualityGateOutcome",
     "RawDataRecord",
     "ReconciliationRecord",
     "ReferenceCountry",
@@ -82,6 +104,8 @@ __all__ = [
     "ReferenceExchange",
     "ReferenceIndustry",
     "ReferenceSector",
+    "RegressionComparison",
+    "ResearchQAReport",
     "ResearchRun",
     "Security",
     "Source",
