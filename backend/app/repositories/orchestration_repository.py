@@ -1,8 +1,9 @@
 """Workspace-scoped repositories for Phase 6 agent orchestration and execution traces."""
 
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.orchestration import (
@@ -18,6 +19,7 @@ from app.models.orchestration import (
     WorkflowPlan,
     WorkflowTask,
 )
+from app.models.quality import ResearchQAReport
 from app.repositories.base import apply_exact_filters, paginate_scalars
 
 
@@ -74,17 +76,51 @@ class OrchestrationRepository:
         workspace_id: UUID,
         status_filter: str | None = None,
         category_filter: str | None = None,
+        qa_status: str | None = None,
+        entity_id: UUID | None = None,
+        created_by: UUID | None = None,
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
+        search: str | None = None,
+        include_archived: bool = False,
         limit: int = 20,
         offset: int = 0,
     ) -> tuple[list[ResearchRun], int]:
         stmt = select(ResearchRun).where(ResearchRun.workspace_id == workspace_id)
+        if not include_archived:
+            stmt = stmt.where(ResearchRun.is_archived.is_(False))
         stmt = apply_exact_filters(
             stmt,
             [
                 ResearchRun.status == status_filter if status_filter else None,
                 ResearchRun.research_category == category_filter if category_filter else None,
+                ResearchRun.created_by == created_by if created_by else None,
             ],
-        ).order_by(ResearchRun.created_at.desc())
+        )
+        if entity_id is not None:
+            stmt = stmt.where(
+                or_(
+                    ResearchRun.target_company_id == entity_id,
+                    ResearchRun.target_portfolio_id == entity_id,
+                )
+            )
+        if date_from is not None:
+            stmt = stmt.where(ResearchRun.created_at >= date_from)
+        if date_to is not None:
+            stmt = stmt.where(ResearchRun.created_at <= date_to)
+        if search:
+            pat = f"%{search.strip()}%"
+            stmt = stmt.where(or_(ResearchRun.query.ilike(pat), ResearchRun.title.ilike(pat)))
+        if qa_status:
+            qa_subq = exists(
+                select(ResearchQAReport.id).where(
+                    ResearchQAReport.workspace_id == ResearchRun.workspace_id,
+                    ResearchQAReport.research_id == ResearchRun.id,
+                    ResearchQAReport.qa_status == qa_status,
+                )
+            )
+            stmt = stmt.where(qa_subq)
+        stmt = stmt.order_by(ResearchRun.created_at.desc())
         return await paginate_scalars(db, stmt, limit=limit, offset=offset)
 
     @staticmethod

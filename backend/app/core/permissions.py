@@ -30,6 +30,10 @@ class Permission(StrEnum):
     RESEARCH_READ = "research:read"
     RESEARCH_MANAGE = "research:manage"
     RESEARCH_CANCEL = "research:cancel"
+    REPORT_READ = "report:read"
+    REPORT_GENERATE = "report:generate"
+    REPORT_EXPORT = "report:export"
+    REPORT_SHARE = "report:share"
     AGENT_READ = "agent:read"
     AGENT_MANAGE = "agent:manage"
     QUALITY_READ = "quality:read"
@@ -57,6 +61,10 @@ ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
             Permission.RESEARCH_READ,
             Permission.RESEARCH_MANAGE,
             Permission.RESEARCH_CANCEL,
+            Permission.REPORT_READ,
+            Permission.REPORT_GENERATE,
+            Permission.REPORT_EXPORT,
+            Permission.REPORT_SHARE,
             Permission.AGENT_READ,
             Permission.AGENT_MANAGE,
             Permission.QUALITY_READ,
@@ -81,6 +89,10 @@ ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
             Permission.RESEARCH_READ,
             Permission.RESEARCH_MANAGE,
             Permission.RESEARCH_CANCEL,
+            Permission.REPORT_READ,
+            Permission.REPORT_GENERATE,
+            Permission.REPORT_EXPORT,
+            Permission.REPORT_SHARE,
             Permission.AGENT_READ,
             Permission.AGENT_MANAGE,
             Permission.QUALITY_READ,
@@ -101,6 +113,10 @@ ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
             Permission.RESEARCH_READ,
             Permission.RESEARCH_MANAGE,
             Permission.RESEARCH_CANCEL,
+            Permission.REPORT_READ,
+            Permission.REPORT_GENERATE,
+            Permission.REPORT_EXPORT,
+            Permission.REPORT_SHARE,
             Permission.AGENT_READ,
             Permission.QUALITY_READ,
             Permission.QUALITY_MANAGE,
@@ -117,6 +133,7 @@ ROLE_PERMISSIONS: dict[WorkspaceRole, frozenset[Permission]] = {
             Permission.PROCESSING_READ,
             Permission.RESEARCH_READ,
             Permission.AGENT_READ,
+            Permission.REPORT_READ,
             Permission.QUALITY_READ,
             Permission.RESOURCE_READ,
         }

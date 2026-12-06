@@ -35,6 +35,8 @@ from app.models.orchestration import (
     WorkflowTask,
 )
 from app.models.portfolio import Portfolio
+from app.models.quality import ResearchQAReport
+from app.models.reports import ResearchReport
 from app.orchestration.dag import DAGValidationError, WorkflowDAG
 from app.orchestration.execution_manager import ExecutionManager
 from app.orchestration.planner import WorkflowPlanner
@@ -58,6 +60,11 @@ from app.schemas.orchestration import (
     WorkflowGraphResponse,
     WorkflowPlanResponse,
     WorkflowTaskResponse,
+)
+from app.schemas.reports import (
+    ResearchRunRerunRequest,
+    ResearchRunUpdateRequest,
+    ResearchStatusSummaryResponse,
 )
 from app.services.audit import add_audit_event
 from app.services.quality_service import persist_guardrail_result
@@ -177,8 +184,9 @@ async def build_run_detail_response(
     checkpoints = await OrchestrationRepository.list_checkpoints(
         db, workspace_id=workspace_id, run_id=run.id
     )
+    enriched_runs = await enrich_run_responses(db, workspace_id=workspace_id, runs=[run])
     return ResearchRunDetailResponse(
-        run=ResearchRunResponse.model_validate(run),
+        run=enriched_runs[0],
         plan=WorkflowPlanResponse.model_validate(plan) if plan else None,
         execution=WorkflowExecutionResponse.model_validate(execution) if execution else None,
         tasks=[WorkflowTaskResponse.model_validate(t) for t in tasks],
@@ -282,6 +290,8 @@ async def create_research_run(
         workspace_id=workspace_id,
         created_by=user_id,
         idempotency_key=idempotency_key,
+        title=payload.title,
+        parent_run_id=payload.parent_run_id,
         query=payload.query,
         research_category=str(preliminary_category),
         status=str(ResearchWorkflowStatus.CREATED),
@@ -666,3 +676,210 @@ async def register_agent_in_db(
     await db.commit()
     await set_db_tenant_context(db, user_id=user_id, workspace_id=workspace_id)
     return AgentRegistrationResponse.model_validate(row)
+
+
+async def enrich_run_responses(
+    db: AsyncSession,
+    *,
+    workspace_id: UUID,
+    runs: list[ResearchRun],
+) -> list[ResearchRunResponse]:
+    """Attach latest QA status and latest Report summary onto ResearchRunResponse items."""
+    if not runs:
+        return []
+    run_ids = [r.id for r in runs]
+    qa_rows = list(
+        (
+            await db.scalars(
+                select(ResearchQAReport)
+                .where(
+                    ResearchQAReport.workspace_id == workspace_id,
+                    ResearchQAReport.research_id.in_(run_ids),
+                )
+                .order_by(ResearchQAReport.qa_version.desc())
+            )
+        ).all()
+    )
+    qa_by_run: dict[UUID, str] = {}
+    for q in qa_rows:
+        qa_by_run.setdefault(q.research_id, q.qa_status)
+
+    rep_rows = list(
+        (
+            await db.scalars(
+                select(ResearchReport)
+                .where(
+                    ResearchReport.workspace_id == workspace_id,
+                    ResearchReport.research_id.in_(run_ids),
+                )
+                .order_by(ResearchReport.created_at.desc())
+            )
+        ).all()
+    )
+    rep_by_run: dict[UUID, ResearchReport] = {}
+    for rep in rep_rows:
+        rep_by_run.setdefault(rep.research_id, rep)
+
+    enriched: list[ResearchRunResponse] = []
+    for r in runs:
+        item = ResearchRunResponse.model_validate(r)
+        item.qa_status = qa_by_run.get(r.id)
+        rep = rep_by_run.get(r.id)
+        if rep is not None:
+            item.latest_report_id = rep.id
+            item.latest_report_version = rep.latest_version
+        enriched.append(item)
+    return enriched
+
+
+async def update_research_run(
+    db: AsyncSession,
+    *,
+    workspace_id: UUID,
+    user_id: UUID,
+    run_id: UUID,
+    payload: ResearchRunUpdateRequest,
+    request_id: str | None = None,
+) -> ResearchRunResponse:
+    """Rename or archive/unarchive a workspace research run without mutating completed outputs."""
+    run = await OrchestrationRepository.get_run(db, workspace_id=workspace_id, run_id=run_id)
+    if run is None:
+        raise AppException("Research run not found", status_code=404, code="research_run_not_found")
+    if payload.title is not None:
+        run.title = payload.title.strip()
+    if payload.is_archived is not None:
+        run.is_archived = payload.is_archived
+    run.updated_at = datetime.now(tz=UTC)
+    add_audit_event(
+        db,
+        action="research.updated",
+        outcome="success",
+        workspace_id=workspace_id,
+        actor_user_id=user_id,
+        resource_type="research_run",
+        resource_id=str(run.id),
+        request_id=request_id,
+        metadata={"title": run.title, "is_archived": run.is_archived},
+    )
+    await db.commit()
+    await set_db_tenant_context(db, user_id=user_id, workspace_id=workspace_id)
+    return (await enrich_run_responses(db, workspace_id=workspace_id, runs=[run]))[0]
+
+
+async def build_research_status_summary(
+    db: AsyncSession,
+    *,
+    workspace_id: UUID,
+    run_id: UUID,
+) -> ResearchStatusSummaryResponse:
+    """Assemble lightweight execution & QA summary for bounded frontend polling."""
+    run = await OrchestrationRepository.get_run(db, workspace_id=workspace_id, run_id=run_id)
+    if run is None:
+        raise AppException("Research run not found", status_code=404, code="research_run_not_found")
+    execution = await OrchestrationRepository.get_latest_execution(
+        db, workspace_id=workspace_id, run_id=run.id
+    )
+    tasks = await OrchestrationRepository.list_tasks(
+        db,
+        workspace_id=workspace_id,
+        run_id=run.id,
+        execution_id=execution.id if execution else None,
+    )
+    qa_row = await db.scalar(
+        select(ResearchQAReport)
+        .where(
+            ResearchQAReport.workspace_id == workspace_id,
+            ResearchQAReport.research_id == run.id,
+        )
+        .order_by(ResearchQAReport.qa_version.desc())
+    )
+    is_terminal = ResearchWorkflowStatus(run.status) in TERMINAL_WORKFLOW_STATUSES
+    return ResearchStatusSummaryResponse(
+        run_id=run.id,
+        workspace_id=workspace_id,
+        title=run.title,
+        status=run.status,
+        research_category=run.research_category,
+        is_terminal=is_terminal,
+        completed_steps=execution.completed_steps if execution else 0,
+        failed_steps=execution.failed_steps if execution else 0,
+        skipped_steps=execution.skipped_steps if execution else 0,
+        total_steps=execution.total_steps if execution else len(tasks),
+        error_category=run.error_category,
+        error_message=run.error_message,
+        qa_status=qa_row.qa_status if qa_row else None,
+        tasks=[
+            {
+                "task_key": t.task_key,
+                "agent_type": t.agent_type,
+                "status": t.status,
+                "attempt_count": t.attempt_count,
+                "is_optional": t.is_optional,
+                "started_at": t.started_at.isoformat() if t.started_at else None,
+                "completed_at": t.completed_at.isoformat() if t.completed_at else None,
+                "last_error_message": t.last_error_message,
+            }
+            for t in tasks
+        ],
+        updated_at=run.updated_at,
+    )
+
+
+async def rerun_research_run(
+    db: AsyncSession,
+    *,
+    workspace_id: UUID,
+    user_id: UUID,
+    parent_run_id: UUID,
+    payload: ResearchRunRerunRequest,
+    registry: AgentRegistry,
+    settings: Settings,
+    llm_provider: LLMProvider | None,
+    redis_client: aioredis.Redis | None,
+    connection_manager: MCPConnectionManager | None,
+    cache_manager: MCPCacheManager | None,
+    telemetry: MCPTelemetryRegistry | None,
+    session_factory: async_sessionmaker[AsyncSession] | None,
+    request_id: str | None = None,
+) -> ResearchRunDetailResponse:
+    """Create a child research iteration linked to parent_run_id preserving full history."""
+    parent = await OrchestrationRepository.get_run(
+        db, workspace_id=workspace_id, run_id=parent_run_id
+    )
+    if parent is None:
+        raise AppException("Research run not found", status_code=404, code="research_run_not_found")
+
+    ctx = parent.research_context or {}
+    merged_params = dict(ctx.get("parameters") or {})
+    if payload.parameters:
+        merged_params.update(payload.parameters)
+    merged_params["iteration_reason"] = payload.reason
+
+    create_req = ResearchRunCreateRequest(
+        title=payload.title or parent.title,
+        query=payload.query or parent.query,
+        research_category=parent.research_category,  # type: ignore[arg-type]
+        target_company_id=parent.target_company_id,
+        target_portfolio_id=parent.target_portfolio_id,
+        parent_run_id=parent.id,
+        tickers=payload.tickers if payload.tickers is not None else list(ctx.get("tickers") or []),
+        parameters=merged_params,
+        evidence_ids=[UUID(str(x)) for x in (ctx.get("evidence_ids") or [])],
+        calculation_ids=[UUID(str(x)) for x in (ctx.get("calculation_ids") or [])],
+        execute_immediately=payload.execute_immediately,
+    )
+    return await create_research_run(
+        db,
+        workspace_id=workspace_id,
+        user_id=user_id,
+        payload=create_req,
+        registry=registry,
+        settings=settings,
+        llm_provider=llm_provider,
+        redis_client=redis_client,
+        connection_manager=connection_manager,
+        cache_manager=cache_manager,
+        telemetry=telemetry,
+        session_factory=session_factory,
+        request_id=request_id,
+    )

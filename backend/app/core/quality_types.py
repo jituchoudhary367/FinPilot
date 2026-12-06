@@ -101,6 +101,10 @@ class FeedbackCategory(StrEnum):
     INCOMPLETE_RESEARCH = "incomplete_research"
     FALSE_RISK_IDENTIFICATION = "false_risk_identification"
     INCORRECT_SYNTHESIS = "incorrect_synthesis"
+    MISSING_RESEARCH_AREA = "missing_research_area"
+    INCORRECT_RISK_ASSESSMENT = "incorrect_risk_assessment"
+    INCOMPLETE_REPORT = "incomplete_report"
+    OTHER = "other"
 
 
 class FeedbackSeverity(StrEnum):

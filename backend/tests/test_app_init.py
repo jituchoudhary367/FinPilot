@@ -102,6 +102,23 @@ def test_app_registers_only_foundational_endpoints(test_settings: Settings) -> N
         "/api/v1/guardrails/violations",
         "/api/v1/quality/metrics",
         "/api/v1/quality/feedback",
+        "/api/v1/feedback",
+        "/api/v1/research/{run_id}/status",
+        "/api/v1/research/{run_id}/rerun",
+        "/api/v1/research/{research_id}/feedback",
+        "/api/v1/reports/generate",
+        "/api/v1/reports",
+        "/api/v1/reports/{report_id}",
+        "/api/v1/reports/{report_id}/versions",
+        "/api/v1/reports/{report_id}/export",
+        "/api/v1/reports/{report_id}/exports",
+        "/api/v1/reports/{report_id}/share",
+        "/api/v1/reports/{report_id}/shares",
+        "/api/v1/reports/{report_id}/share/{share_id}",
+        "/api/v1/reports/{report_id}/findings",
+        "/api/v1/reports/{report_id}/qa",
+        "/api/v1/findings/{finding_id}",
+        "/api/v1/findings/{finding_id}/evidence",
     }
 
 

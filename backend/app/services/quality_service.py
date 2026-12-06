@@ -510,6 +510,7 @@ async def create_quality_feedback(
         id=uuid4(),
         workspace_id=workspace_id,
         research_id=payload.research_id,
+        report_id=payload.report_id,
         agent_output_id=payload.agent_output_id,
         agent_type=payload.agent_type,
         claim_id=payload.claim_id,

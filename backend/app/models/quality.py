@@ -532,7 +532,8 @@ class QualityFeedbackRecord(Base):
         CheckConstraint(
             "feedback_category IN ('incorrect_finding', 'missing_evidence', "
             "'misleading_interpretation', 'incorrect_calculation', "
-            "'incomplete_research', 'false_risk_identification', 'incorrect_synthesis')",
+            "'incomplete_research', 'false_risk_identification', 'incorrect_synthesis', "
+            "'missing_research_area', 'incorrect_risk_assessment', 'incomplete_report', 'other')",
             name="ck_quality_feedback_valid_category",
         ),
         CheckConstraint(
@@ -559,6 +560,7 @@ class QualityFeedbackRecord(Base):
         index=True,
     )
     research_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False, index=True)
+    report_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True, index=True)
     agent_output_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
     agent_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
     claim_id: Mapped[str | None] = mapped_column(String(120), nullable=True)

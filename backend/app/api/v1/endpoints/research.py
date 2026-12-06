@@ -1,5 +1,6 @@
 """Workspace-scoped REST API endpoints for research workflows, agents, and executions."""
 
+from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, status
@@ -24,12 +25,21 @@ from app.schemas.orchestration import (
     WorkflowEventResponse,
     WorkflowGraphResponse,
 )
+from app.schemas.reports import (
+    ResearchRunRerunRequest,
+    ResearchRunUpdateRequest,
+    ResearchStatusSummaryResponse,
+)
 from app.services.research_orchestration_service import (
+    build_research_status_summary,
     build_run_detail_response,
     cancel_research_run,
     create_research_run,
+    enrich_run_responses,
     get_workflow_graph,
     register_agent_in_db,
+    rerun_research_run,
+    update_research_run,
 )
 
 research_router = APIRouter(tags=["Research & Agent Orchestration"])
@@ -73,6 +83,13 @@ async def create_research(
 async def list_research(
     status_filter: str | None = Query(default=None, alias="status"),
     research_category: str | None = Query(default=None),
+    qa_status: str | None = Query(default=None),
+    entity_id: UUID | None = Query(default=None),
+    created_by: UUID | None = Query(default=None),
+    date_from: datetime | None = Query(default=None),
+    date_to: datetime | None = Query(default=None),
+    search: str | None = Query(default=None),
+    include_archived: bool = Query(default=False),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: AsyncSession = Depends(get_db_session),
@@ -80,17 +97,25 @@ async def list_research(
         require_header_workspace_permission(Permission.RESEARCH_READ)
     ),
 ) -> PaginatedResponse[ResearchRunResponse]:
-    """List workspace research workflow runs with optional status/category filters."""
+    """List workspace research workflow runs with full filter support."""
     rows, total = await OrchestrationRepository.list_runs(
         db,
         workspace_id=context.workspace.id,
         status_filter=status_filter,
         category_filter=research_category,
+        qa_status=qa_status,
+        entity_id=entity_id,
+        created_by=created_by,
+        date_from=date_from,
+        date_to=date_to,
+        search=search,
+        include_archived=include_archived,
         limit=limit,
         offset=offset,
     )
+    items = await enrich_run_responses(db, workspace_id=context.workspace.id, runs=rows)
     return PaginatedResponse(
-        items=[ResearchRunResponse.model_validate(r) for r in rows],
+        items=items,
         total=total,
         limit=limit,
         offset=offset,
@@ -115,6 +140,78 @@ async def get_research_detail(
     if run is None:
         raise AppException("Research run not found", status_code=404, code="research_run_not_found")
     return await build_run_detail_response(db, workspace_id=context.workspace.id, run=run)
+
+
+@research_router.patch(
+    "/research/{run_id}",
+    response_model=ResearchRunResponse,
+)
+async def patch_research(
+    request: Request,
+    run_id: UUID,
+    payload: ResearchRunUpdateRequest,
+    db: AsyncSession = Depends(get_db_session),
+    context: WorkspaceContext = Depends(
+        require_header_workspace_permission(Permission.RESEARCH_MANAGE)
+    ),
+) -> ResearchRunResponse:
+    """Rename or archive a workspace research run while preserving completed outputs."""
+    return await update_research_run(
+        db,
+        workspace_id=context.workspace.id,
+        user_id=context.user.id,
+        run_id=run_id,
+        payload=payload,
+        request_id=getattr(request.state, "request_id", None),
+    )
+
+
+@research_router.get(
+    "/research/{run_id}/status",
+    response_model=ResearchStatusSummaryResponse,
+)
+async def get_research_status(
+    run_id: UUID,
+    db: AsyncSession = Depends(get_db_session),
+    context: WorkspaceContext = Depends(
+        require_header_workspace_permission(Permission.RESEARCH_READ)
+    ),
+) -> ResearchStatusSummaryResponse:
+    """Return lightweight workflow execution & QA status summary for bounded UI polling."""
+    return await build_research_status_summary(db, workspace_id=context.workspace.id, run_id=run_id)
+
+
+@research_router.post(
+    "/research/{run_id}/rerun",
+    response_model=ResearchRunDetailResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def rerun_research(
+    request: Request,
+    run_id: UUID,
+    payload: ResearchRunRerunRequest | None = None,
+    db: AsyncSession = Depends(get_db_session),
+    context: WorkspaceContext = Depends(
+        require_header_workspace_permission(Permission.RESEARCH_MANAGE)
+    ),
+) -> ResearchRunDetailResponse:
+    """Launch a child research iteration linked to the parent run cleanly."""
+    return await rerun_research_run(
+        db,
+        workspace_id=context.workspace.id,
+        user_id=context.user.id,
+        parent_run_id=run_id,
+        payload=payload or ResearchRunRerunRequest(),
+        registry=request.app.state.agent_registry,
+        settings=request.app.state.settings,
+        llm_provider=request.app.state.llm_provider,
+        redis_client=request.app.state.redis_client,
+        connection_manager=request.app.state.mcp_connection_manager,
+        cache_manager=MCPCacheManager(request.app.state.redis_client),
+        telemetry=request.app.state.mcp_telemetry,
+        session_factory=request.app.state.db_session_factory,
+        request_id=getattr(request.state, "request_id", None),
+    )
 
 
 @research_router.post(

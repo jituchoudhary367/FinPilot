@@ -244,10 +244,12 @@ class ProposedWorkflowPlan(BaseModel):
 class ResearchRunCreateRequest(BaseModel):
     """Request payload to create and plan/execute a workspace-scoped research workflow run."""
 
+    title: str | None = Field(default=None, min_length=2, max_length=200)
     query: str = Field(min_length=3, max_length=4000)
     research_category: ResearchCategory | None = None
     target_company_id: UUID | None = None
     target_portfolio_id: UUID | None = None
+    parent_run_id: UUID | None = None
     tickers: list[str] = Field(default_factory=list, max_length=20)
     parameters: dict[str, Any] = Field(default_factory=dict)
     evidence_ids: list[UUID] = Field(default_factory=list, max_length=100)
@@ -523,9 +525,15 @@ class ResearchRunResponse(BaseModel):
     workspace_id: UUID
     created_by: UUID
     idempotency_key: str
+    title: str | None = None
+    is_archived: bool = False
+    parent_run_id: UUID | None = None
     query: str
     research_category: str
     status: ResearchWorkflowStatus | str
+    qa_status: str | None = None
+    latest_report_id: UUID | None = None
+    latest_report_version: int | None = None
     target_company_id: UUID | None
     target_portfolio_id: UUID | None
     context_version: int

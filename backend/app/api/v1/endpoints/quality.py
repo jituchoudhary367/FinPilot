@@ -466,3 +466,56 @@ async def list_quality_feedback(
         limit=limit,
         offset=offset,
     )
+
+
+@quality_router.post(
+    "/feedback",
+    response_model=QualityFeedbackResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def submit_feedback_alias(
+    request: Request,
+    payload: QualityFeedbackCreateRequest,
+    db: AsyncSession = Depends(get_db_session),
+    context: WorkspaceContext = Depends(
+        require_header_workspace_permission(Permission.QUALITY_MANAGE)
+    ),
+) -> QualityFeedbackResponse:
+    """Record auditable user feedback via /feedback alias."""
+    row = await create_quality_feedback(
+        db,
+        workspace_id=context.workspace.id,
+        user_id=context.user.id,
+        payload=payload,
+        request_id=getattr(request.state, "request_id", None),
+    )
+    return QualityFeedbackResponse.model_validate(row)
+
+
+@quality_router.get(
+    "/research/{research_id}/feedback",
+    response_model=PaginatedResponse[QualityFeedbackResponse],
+)
+async def list_research_feedback(
+    research_id: UUID,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    db: AsyncSession = Depends(get_db_session),
+    context: WorkspaceContext = Depends(
+        require_header_workspace_permission(Permission.RESEARCH_READ)
+    ),
+) -> PaginatedResponse[QualityFeedbackResponse]:
+    """List auditable feedback attached to a workspace research run."""
+    rows, total = await QualityRepository.list_feedback(
+        db,
+        workspace_id=context.workspace.id,
+        research_id=research_id,
+        limit=limit,
+        offset=offset,
+    )
+    return PaginatedResponse(
+        items=[QualityFeedbackResponse.model_validate(r) for r in rows],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )

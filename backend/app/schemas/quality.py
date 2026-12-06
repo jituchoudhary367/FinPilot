@@ -268,6 +268,7 @@ class QualityFeedbackCreateRequest(BaseModel):
     """Request submitting an auditable quality feedback record."""
 
     research_id: UUID
+    report_id: UUID | None = None
     agent_output_id: UUID | None = None
     agent_type: str | None = Field(default=None, max_length=64)
     claim_id: str | None = Field(default=None, max_length=120)
@@ -285,6 +286,7 @@ class QualityFeedbackResponse(BaseModel):
     id: UUID
     workspace_id: UUID
     research_id: UUID
+    report_id: UUID | None = None
     agent_output_id: UUID | None = None
     agent_type: str | None = None
     claim_id: str | None = None

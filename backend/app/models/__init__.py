@@ -55,6 +55,12 @@ from app.models.reference import (
     ReferenceIndustry,
     ReferenceSector,
 )
+from app.models.reports import (
+    ReportExportRecord,
+    ReportShareRecord,
+    ResearchReport,
+    ResearchReportVersion,
+)
 from app.models.security import Security
 from app.models.session import UserSession
 from app.models.source import Source
@@ -105,7 +111,11 @@ __all__ = [
     "ReferenceIndustry",
     "ReferenceSector",
     "RegressionComparison",
+    "ReportExportRecord",
+    "ReportShareRecord",
     "ResearchQAReport",
+    "ResearchReport",
+    "ResearchReportVersion",
     "ResearchRun",
     "Security",
     "Source",

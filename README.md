@@ -68,6 +68,17 @@ FinPilot/
 - [Quality Gates & Thresholds](docs/quality/quality-gates.md)
 - [Regression Tracking & Feedback](docs/quality/regression-testing.md)
 - [Adversarial & Red-Team Testing](docs/quality/adversarial-testing.md)
+- [Research Workspace Overview & Management](docs/product/research-workspace.md)
+- [Research Creation Flow](docs/product/research-creation.md)
+- [Workflow Tracking & Real-Time Polling](docs/product/workflow-tracking.md)
+- [Structured Report Generation & Versioning](docs/product/report-generation.md)
+- [Interactive Research Report Viewer](docs/product/report-viewer.md)
+- [Finding & Evidence Exploration](docs/product/evidence-exploration.md)
+- [Report Export Architecture & Security](docs/product/report-export.md)
+- [Workspace-Scoped Report Sharing](docs/product/report-sharing.md)
+- [Analyst Feedback & Research Iteration](docs/product/feedback-and-iteration.md)
+- [Frontend Architecture](docs/product/frontend-architecture.md)
+- [End-to-End User Guide](docs/product/user-guide.md)
 
 ### Implemented API Endpoints
 
@@ -82,8 +93,9 @@ FinPilot/
   - Sources, Evidence & Ingestions: `POST/GET /api/v1/sources`, `GET/PATCH /api/v1/sources/{id}`, `POST/GET /api/v1/evidence`, `GET /api/v1/evidence/{id}`, `POST /api/v1/evidence/{id}/validate`, `POST/GET /api/v1/ingestions`, `GET /api/v1/ingestions/{id}`
   - Centralized MCP Gateway: `POST/GET /api/v1/mcp/servers`, `GET/PATCH /api/v1/mcp/servers/{id}`, `POST /api/v1/mcp/servers/{id}/{connect,disconnect,discover}`, `GET /api/v1/mcp/servers/{id}/health`, `GET /api/v1/mcp/tools`, `POST /api/v1/mcp/tools/{id}/{approve,disable}`, `GET/POST/PATCH/DELETE /api/v1/mcp/permissions`, `GET/POST /api/v1/mcp/credentials`, `POST /api/v1/mcp/credentials/{id}/{rotate,revoke}`, `POST /api/v1/mcp/execute`, `GET /api/v1/mcp/executions`, `GET /api/v1/mcp/telemetry`
   - Financial Data Processing Engine: `POST/GET /api/v1/data-processing/runs`, `GET /api/v1/data-processing/runs/{run_id}`, `GET /api/v1/data-processing/runs/{run_id}/stages`, `GET /api/v1/raw-data`, `GET /api/v1/raw-data/{raw_record_id}`, `GET /api/v1/validation/results`, `GET /api/v1/validation/results/{validation_id}`, `GET /api/v1/reconciliation/conflicts`, `GET /api/v1/reconciliation/{reconciliation_id}`, `POST/GET /api/v1/calculations`, `GET /api/v1/calculations/{calculation_id}`, `GET /api/v1/provenance/{entity_type}/{entity_id}`
-  - Agent Runtime & Research Orchestrator: `POST/GET /api/v1/research`, `GET /api/v1/research/{run_id}`, `POST /api/v1/research/{run_id}/cancel`, `GET /api/v1/research/{run_id}/graph`, `GET /api/v1/research/{run_id}/events`, `GET/POST /api/v1/agents`, `GET /api/v1/executions`, `GET /api/v1/executions/{execution_id}`, `GET /api/v1/executions/{execution_id}/llm`
-  - Guardrails, Evaluations & Research QA: `GET /api/v1/guardrails/policies`, `GET /api/v1/guardrails/violations`, `GET/POST /api/v1/research/{research_id}/qa{/run}`, `GET /api/v1/research/{research_id}/claims`, `GET /api/v1/research/{research_id}/verification`, `GET/POST /api/v1/evaluations/runs`, `GET /api/v1/evaluations/runs/{run_id}`, `GET /api/v1/evaluations/datasets`, `GET /api/v1/evaluations/agents/{agent_id}`, `GET/POST /api/v1/evaluations/regressions{/compare}`, `GET /api/v1/quality/metrics`, `GET/POST /api/v1/quality/feedback`
+  - Agent Runtime & Research Orchestrator: `POST/GET /api/v1/research`, `GET/PATCH /api/v1/research/{run_id}`, `GET /api/v1/research/{run_id}/status`, `POST /api/v1/research/{run_id}/{cancel,retry,rerun}`, `GET /api/v1/research/{run_id}/graph`, `GET /api/v1/research/{run_id}/events`, `GET/POST /api/v1/agents`, `GET /api/v1/executions`, `GET /api/v1/executions/{execution_id}`, `GET /api/v1/executions/{execution_id}/llm`
+  - Guardrails, Evaluations & Research QA: `GET /api/v1/guardrails/policies`, `GET /api/v1/guardrails/violations`, `GET/POST /api/v1/research/{research_id}/qa{/run}`, `GET /api/v1/research/{research_id}/claims`, `GET /api/v1/research/{research_id}/verification`, `GET/POST /api/v1/evaluations/runs`, `GET /api/v1/evaluations/runs/{run_id}`, `GET /api/v1/evaluations/datasets`, `GET /api/v1/evaluations/agents/{agent_id}`, `GET/POST /api/v1/evaluations/regressions{/compare}`, `GET /api/v1/quality/metrics`, `GET/POST /api/v1/quality/feedback`, `POST /api/v1/feedback`, `GET /api/v1/research/{research_id}/feedback`
+  - Research Reports, Export & Sharing: `POST /api/v1/reports/generate`, `GET /api/v1/reports`, `GET /api/v1/reports/{report_id}`, `GET /api/v1/reports/{report_id}/versions`, `POST/GET /api/v1/reports/{report_id}/export{,s}`, `POST/GET /api/v1/reports/{report_id}/share{,s}`, `DELETE /api/v1/reports/{report_id}/share/{share_id}`, `GET /api/v1/reports/{report_id}/findings`, `GET /api/v1/reports/{report_id}/qa`, `GET /api/v1/findings/{finding_id}`, `GET /api/v1/findings/{finding_id}/evidence`
 
 ---
 
@@ -137,7 +149,7 @@ docker compose ps
 ```
 
 Access services:
-- Frontend: `http://localhost:3000` (Auth: `/login`, `/register`; Workspaces: `/workspaces`)
+- Frontend: `http://localhost:3000` (Overview: `/overview`; Research: `/research`, `/research/new`, `/research/[runId]`; Reports: `/reports`, `/reports/[reportId]`; Portfolios: `/portfolios`; Data Sources & Evidence: `/data-sources`, `/evidence/[evidenceId]`; QA & Evaluation: `/qa`; Auth & Settings: `/login`, `/register`, `/workspaces`)
 - Backend OpenAPI docs (non-production): `http://localhost:8000/docs`
 - Process health: `http://localhost:8000/health`
 - Dependency readiness: `http://localhost:8000/ready`

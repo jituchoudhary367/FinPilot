@@ -121,6 +121,38 @@ async def live_app(
                 )
                 await cleanup.execute(
                     text(
+                        "DELETE FROM report_shares WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM report_exports WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM research_report_versions WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
+                        "DELETE FROM research_reports WHERE workspace_id IN "
+                        "(SELECT id FROM workspaces WHERE owner_id IN "
+                        "(SELECT id FROM users WHERE email = ANY(:emails)))"
+                    ),
+                    {"emails": created_emails},
+                )
+                await cleanup.execute(
+                    text(
                         "DELETE FROM quality_feedback WHERE workspace_id IN "
                         "(SELECT id FROM workspaces WHERE owner_id IN "
                         "(SELECT id FROM users WHERE email = ANY(:emails)))"

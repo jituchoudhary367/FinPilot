@@ -122,6 +122,12 @@ class ResearchRun(Base):
             name="fk_research_runs_ws_portfolio",
             ondelete="RESTRICT",
         ),
+        ForeignKeyConstraint(
+            ["workspace_id", "parent_run_id"],
+            ["research_runs.workspace_id", "research_runs.id"],
+            name="fk_research_runs_ws_parent",
+            ondelete="SET NULL",
+        ),
         CheckConstraint(f"status IN {WORKFLOW_STATUS_SQL}", name="valid_status"),
         CheckConstraint(
             f"error_category IS NULL OR error_category IN {FAILURE_CATEGORY_SQL}",
@@ -144,6 +150,13 @@ class ResearchRun(Base):
         nullable=False,
     )
     idempotency_key: Mapped[str] = mapped_column(String(160), nullable=False)
+    title: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    is_archived: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false"), index=True
+    )
+    parent_run_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), index=True, nullable=True
+    )
     query: Mapped[str] = mapped_column(Text, nullable=False)
     research_category: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
     status: Mapped[str] = mapped_column(

@@ -191,3 +191,101 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     clearTimeout(timeoutId);
   }
 }
+
+export interface DownloadedArtifact {
+  blob: Blob;
+  filename: string | null;
+  mimeType: string;
+  exportId: string | null;
+  checksumSha256: string | null;
+}
+
+export async function apiDownloadBlob(
+  path: string,
+  options: RequestOptions = {}
+): Promise<DownloadedArtifact> {
+  const {
+    body,
+    timeoutMs = 20000,
+    useApiV1Prefix = true,
+    retryOnUnauthorized = true,
+    headers,
+    method = "POST",
+    ...fetchOptions
+  } = options;
+
+  const upperMethod = method.toUpperCase();
+  const csrfToken = MUTATING_METHODS.has(upperMethod) ? readCsrfCookie() : null;
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetch(buildApiUrl(path, useApiV1Prefix), {
+      ...fetchOptions,
+      method: upperMethod,
+      credentials: "include",
+      signal: controller.signal,
+      headers: {
+        Accept: "*/*",
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
+        ...headers,
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+
+    if (response.status === 401 && retryOnUnauthorized) {
+      const refreshed = await attemptSessionRefresh();
+      if (refreshed) {
+        return apiDownloadBlob(path, { ...options, retryOnUnauthorized: false });
+      }
+      unauthorizedHandler?.();
+    }
+
+    if (!response.ok) {
+      const contentType = response.headers.get("content-type") ?? "";
+      const payload: unknown = contentType.includes("application/json")
+        ? await response.json()
+        : await response.text();
+      const apiPayload =
+        typeof payload === "object" && payload !== null && "error" in payload
+          ? (payload as ApiErrorPayload)
+          : null;
+      throw new ApiClientError(
+        apiPayload?.error.message ?? `Export failed with status ${response.status}`,
+        {
+          status: response.status,
+          code: apiPayload?.error.code ?? `http_${response.status}`,
+          requestId: apiPayload?.request_id ?? response.headers.get("x-request-id"),
+        }
+      );
+    }
+
+    const disposition = response.headers.get("content-disposition") ?? "";
+    const match = /filename="?([^"]+)"?/i.exec(disposition);
+    return {
+      blob: await response.blob(),
+      filename: match?.[1] ?? null,
+      mimeType: response.headers.get("content-type") ?? "application/octet-stream",
+      exportId: response.headers.get("x-export-id"),
+      checksumSha256: response.headers.get("x-export-checksum-sha256"),
+    };
+  } catch (error) {
+    if (error instanceof ApiClientError) {
+      throw error;
+    }
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new ApiClientError("Export request timed out", {
+        status: 408,
+        code: "request_timeout",
+      });
+    }
+    throw new ApiClientError(
+      error instanceof Error ? error.message : "Network error during file download",
+      { status: 0, code: "network_error" }
+    );
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
