@@ -11,74 +11,10 @@ FinPilot/
 ├── frontend/                 # Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, shadcn/ui
 ├── backend/                  # FastAPI, Pydantic Settings, SQLAlchemy 2.x (async), Alembic, Redis
 ├── infrastructure/docker/    # Container build definitions for backend and frontend
-├── docs/
-│   ├── architecture/         # Identity, data layer, MCP gateway, DB schema, source & provenance docs
-│   ├── integrations/         # Financial provider adapter design & compatibility matrix
-│   └── security/             # Authentication, RBAC, tenant isolation / RLS, MCP security docs
 ├── .github/workflows/        # Automated CI quality checks (lint, format, typecheck, tests, build)
 ├── .env.example              # Environment variable template (no real credentials)
 └── docker-compose.yml        # Local stack: PostgreSQL, Redis, FastAPI backend, Next.js frontend
 ```
-
-### Key Documentation
-
-- [Identity & Access Control Architecture](docs/architecture/identity-and-access-control.md)
-- [Data Layer Architecture](docs/architecture/data-layer.md)
-- [Database Schema & ERD](docs/architecture/database-schema.md)
-- [Source Registry & Trust Tiers](docs/architecture/source-registry.md)
-- [Evidence & Provenance Registry](docs/architecture/evidence-provenance.md)
-- [Authentication & Session Security](docs/security/authentication.md)
-- [Role-Based Access Control (RBAC)](docs/security/rbac.md)
-- [Tenant Isolation & PostgreSQL RLS](docs/security/tenant-isolation.md)
-- [Data Layer Tenant Isolation](docs/security/data-tenant-isolation.md)
-- [MCP Gateway Architecture](docs/architecture/mcp-gateway.md)
-- [MCP Server Registry & Lifecycle](docs/architecture/mcp-server-registry.md)
-- [MCP Tool Governance & Permissions](docs/architecture/tool-permissions.md)
-- [MCP Gateway Security Controls](docs/security/mcp-security.md)
-- [Provider Integrations](docs/integrations/provider-integrations.md)
-- [Provider Compatibility Matrix](docs/integrations/provider-compatibility.md)
-- [Financial Data Processing Architecture](docs/architecture/financial-data-processing.md)
-- [Extraction & Normalization](docs/architecture/extraction-and-normalization.md)
-- [Data Quality Validation](docs/architecture/data-validation.md)
-- [Financial Reconciliation Policy](docs/architecture/financial-reconciliation.md)
-- [Deterministic Calculation Engine](docs/architecture/calculation-engine.md)
-- [Evidence Provenance & Lineage](docs/architecture/data-lineage.md)
-- [Agent Runtime Architecture](docs/architecture/agent-runtime.md)
-- [Multi-Agent Orchestrator Architecture](docs/architecture/orchestrator.md)
-- [Workflow Planning & Routing](docs/architecture/workflow-planning.md)
-- [Workflow & Agent State Machines](docs/architecture/workflow-state-machine.md)
-- [Agent Contracts & Context](docs/architecture/agent-contracts.md)
-- [Execution Reliability & Recovery](docs/architecture/execution-reliability.md)
-- [Agent Execution Security](docs/security/agent-execution-security.md)
-- [Shared Agent Contracts](docs/agents/shared-agent-contracts.md)
-- [Evidence & Standardized Findings](docs/agents/evidence-and-findings.md)
-- [Market Research Agent](docs/agents/market-research-agent.md)
-- [Financial Statement Agent](docs/agents/financial-statement-agent.md)
-- [Risk Analysis Agent](docs/agents/risk-analysis-agent.md)
-- [Portfolio Analysis Agent](docs/agents/portfolio-analysis-agent.md)
-- [Economic Research Agent](docs/agents/economic-research-agent.md)
-- [Investment Committee Agent](docs/agents/investment-committee-agent.md)
-- [Guardrails Architecture](docs/quality/guardrails-architecture.md)
-- [Financial Research Safety Policies](docs/quality/financial-research-policies.md)
-- [Evidence & Claim Verification](docs/quality/evidence-verification.md)
-- [Automated Evaluation Harness](docs/quality/evaluation-harness.md)
-- [Evaluation Datasets](docs/quality/evaluation-datasets.md)
-- [Agent Evaluation Metrics](docs/quality/agent-evaluation-metrics.md)
-- [Research Quality Assurance](docs/quality/research-qa.md)
-- [Quality Gates & Thresholds](docs/quality/quality-gates.md)
-- [Regression Tracking & Feedback](docs/quality/regression-testing.md)
-- [Adversarial & Red-Team Testing](docs/quality/adversarial-testing.md)
-- [Research Workspace Overview & Management](docs/product/research-workspace.md)
-- [Research Creation Flow](docs/product/research-creation.md)
-- [Workflow Tracking & Real-Time Polling](docs/product/workflow-tracking.md)
-- [Structured Report Generation & Versioning](docs/product/report-generation.md)
-- [Interactive Research Report Viewer](docs/product/report-viewer.md)
-- [Finding & Evidence Exploration](docs/product/evidence-exploration.md)
-- [Report Export Architecture & Security](docs/product/report-export.md)
-- [Workspace-Scoped Report Sharing](docs/product/report-sharing.md)
-- [Analyst Feedback & Research Iteration](docs/product/feedback-and-iteration.md)
-- [Frontend Architecture](docs/product/frontend-architecture.md)
-- [End-to-End User Guide](docs/product/user-guide.md)
 
 ### Implemented API Endpoints
 
