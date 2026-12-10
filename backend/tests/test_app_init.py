@@ -16,7 +16,11 @@ def test_app_registers_only_foundational_endpoints(test_settings: Settings) -> N
 
     assert paths == {
         "/health",
+        "/health/live",
+        "/health/ready",
+        "/health/dependencies",
         "/ready",
+        "/metrics",
         "/api/v1/health",
         "/api/v1/auth/register",
         "/api/v1/auth/login",
@@ -119,6 +123,7 @@ def test_app_registers_only_foundational_endpoints(test_settings: Settings) -> N
         "/api/v1/reports/{report_id}/qa",
         "/api/v1/findings/{finding_id}",
         "/api/v1/findings/{finding_id}/evidence",
+        "/api/v1/operations/usage",
     }
 
 

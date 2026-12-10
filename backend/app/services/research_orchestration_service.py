@@ -37,6 +37,9 @@ from app.models.orchestration import (
 from app.models.portfolio import Portfolio
 from app.models.quality import ResearchQAReport
 from app.models.reports import ResearchReport
+from app.observability.context import bind_observability_context, trace_id_var
+from app.observability.cost import enforce_workspace_token_budget
+from app.observability.metrics import RESEARCH_WORKFLOWS_TOTAL
 from app.orchestration.dag import DAGValidationError, WorkflowDAG
 from app.orchestration.execution_manager import ExecutionManager
 from app.orchestration.planner import WorkflowPlanner
@@ -223,6 +226,7 @@ async def create_research_run(
         return await build_run_detail_response(db, workspace_id=workspace_id, run=existing)
 
     await _validate_workspace_targets(db, workspace_id=workspace_id, payload=payload)
+    await enforce_workspace_token_budget(db, workspace_id=workspace_id, settings=settings)
 
     guardrails_engine = GuardrailsEngine()
     input_guard = guardrails_engine.check_input(
@@ -466,22 +470,34 @@ async def create_research_run(
     await db.commit()
     await set_db_tenant_context(db, user_id=user_id, workspace_id=workspace_id)
 
+    trace_id = trace_id_var.get()
     if payload.dispatch_to_celery:
         execute_workflow_task.delay(
             str(workspace_id),
             str(run.id),
             str(execution.id),
             str(user_id),
+            trace_id=trace_id,
         )
     elif payload.execute_immediately:
-        await manager.execute_workflow(
-            db,
-            run=run,
-            plan=plan,
-            execution=execution,
-            session_factory=session_factory,
-            actor_user_id=user_id,
-        )
+        with bind_observability_context(
+            workspace_id=workspace_id,
+            research_id=run.id,
+            workflow_id=execution.id,
+            trace_id=trace_id,
+        ):
+            await manager.execute_workflow(
+                db,
+                run=run,
+                plan=plan,
+                execution=execution,
+                session_factory=session_factory,
+                actor_user_id=user_id,
+            )
+            RESEARCH_WORKFLOWS_TOTAL.labels(
+                research_category=str(run.research_category),
+                status=str(execution.status),
+            ).inc()
 
     return await build_run_detail_response(db, workspace_id=workspace_id, run=run)
 

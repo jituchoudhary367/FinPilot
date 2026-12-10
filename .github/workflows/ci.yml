@@ -6,9 +6,12 @@ on:
   pull_request:
     branches: [main, master]
 
+permissions:
+  contents: read
+
 jobs:
   backend:
-    name: Backend Quality, Migrations & Security Tests
+    name: Backend Quality, Migrations, CVE Audit & Security Suite
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -64,11 +67,14 @@ jobs:
       - name: Install backend dependencies
         run: uv sync --frozen
 
-      - name: Ruff lint check
+      - name: Ruff lint & security SAST check
         run: uv run ruff check .
 
       - name: Ruff format check
         run: uv run ruff format --check .
+
+      - name: Python dependency CVE audit
+        run: uv run pip-audit
 
       - name: Import and application initialization check
         run: uv run python -c "from app.main import app, create_app; assert app is not None; assert create_app() is not None"
@@ -81,13 +87,13 @@ jobs:
           PGPASSWORD="$POSTGRES_PASSWORD" psql -h localhost -U "$POSTGRES_USER" -d postgres -c "CREATE DATABASE finpilot_test;"
           POSTGRES_DB=finpilot_test uv run alembic upgrade head
 
-      - name: Run Pytest and security test suite
+      - name: Run full Pytest, security, & evaluation regression suite
         env:
           TEST_POSTGRES_DB: finpilot_test
         run: uv run pytest -v
 
   frontend:
-    name: Frontend Quality & Build
+    name: Frontend Quality, Tests, Audit & Production Build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -115,6 +121,12 @@ jobs:
       - name: TypeScript type check
         run: npm run typecheck
 
+      - name: Vitest UI tests
+        run: npm test
+
+      - name: NPM dependency audit summary
+        run: npm audit --audit-level=critical
+
       - name: Production build
         env:
           NEXT_PUBLIC_APP_NAME: FinPilot
@@ -123,16 +135,44 @@ jobs:
           NEXT_PUBLIC_API_V1_PREFIX: /api/v1
         run: npm run build
 
-  infrastructure:
-    name: Docker Compose Validation
+  supply_chain_and_infra:
+    name: Secret Scan, SBOM, & Compose Validation
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Validate Docker Compose configuration
+      - name: Validate development, staging, & production Compose configs
         env:
           POSTGRES_DB: finpilot
           POSTGRES_USER: finpilot
           POSTGRES_PASSWORD: ci_placeholder_password
-        run: docker compose config -q
+          APP_DB_PASSWORD: ci_placeholder_app_pw
+          REDIS_PASSWORD: ci_placeholder_redis_pw
+          JWT_SECRET_KEY: ci_jwt_secret_key_for_testing_at_least_32_bytes
+          TOKEN_HASH_SECRET: ci_token_hash_secret_for_testing_at_least_32
+          MCP_CREDENTIAL_ENCRYPTION_KEY: ci_mcp_encryption_secret_for_testing_at_least_32
+          CORS_ORIGINS: '["https://app.finpilot.example.com"]'
+          TRUSTED_HOSTS: '["app.finpilot.example.com"]'
+          METRICS_BEARER_TOKEN: ci_metrics_token_at_least_24_chars
+          NEXT_PUBLIC_API_BASE_URL: https://app.finpilot.example.com
+        run: |
+          docker compose config -q
+          docker compose -f infrastructure/compose/docker-compose.staging.yml config -q
+          docker compose -f infrastructure/compose/docker-compose.prod.yml config -q
+
+      - name: Generate CycloneDX SBOM artifacts
+        run: |
+          npm sbom --prefix frontend --sbom-format cyclonedx > frontend-sbom.cdx.json
+        continue-on-error: true
+
+      - name: Run Trivy filesystem vulnerability scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+        continue-on-error: true

@@ -25,12 +25,32 @@ class Settings(BaseSettings):
     APP_VERSION: str = "0.2.0"
     DEBUG: bool = False
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    LOG_REDACTION_ENABLED: bool = True
 
-    # Backend API
+    # Backend API & Edge Security
     BACKEND_HOST: str = "0.0.0.0"  # noqa: S104
     BACKEND_PORT: int = Field(default=8000, ge=1, le=65535)
     API_V1_PREFIX: str = "/api/v1"
     CORS_ORIGINS: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    CORS_ALLOW_METHODS: list[str] = Field(
+        default_factory=lambda: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+    )
+    CORS_ALLOW_HEADERS: list[str] = Field(
+        default_factory=lambda: [
+            "Accept",
+            "Authorization",
+            "Content-Type",
+            "X-CSRF-Token",
+            "X-Workspace-ID",
+            "X-Request-ID",
+            "traceparent",
+        ]
+    )
+    TRUSTED_HOSTS: list[str] = Field(default_factory=lambda: ["*"])
+    REQUEST_MAX_BODY_BYTES: int = Field(default=2_097_152, ge=1024, le=52_428_800)
+    API_RATE_LIMIT_ENABLED: bool = True
+    API_RATE_LIMIT_REQUESTS_PER_MINUTE: int = Field(default=600, ge=10, le=50000)
+    ENABLE_SECURITY_HEADERS: bool = True
 
     # PostgreSQL (migration/owner credentials and runtime non-superuser role)
     POSTGRES_HOST: str = "localhost"
@@ -42,7 +62,11 @@ class Settings(BaseSettings):
     APP_DB_PASSWORD: str = "change_me_app_db_password"  # noqa: S105
     DATABASE_POOL_SIZE: int = Field(default=5, ge=1, le=100)
     DATABASE_MAX_OVERFLOW: int = Field(default=10, ge=0, le=100)
+    DATABASE_POOL_RECYCLE_SECONDS: int = Field(default=1800, ge=60, le=86400)
+    DATABASE_POOL_TIMEOUT_SECONDS: float = Field(default=10.0, gt=0, le=60.0)
     DATABASE_CONNECT_TIMEOUT: float = Field(default=5.0, gt=0, le=60.0)
+    DATABASE_STATEMENT_TIMEOUT_MS: int = Field(default=30000, ge=1000, le=300000)
+    DATABASE_LOCK_TIMEOUT_MS: int = Field(default=5000, ge=500, le=60000)
     DATABASE_URL: str | None = None
 
     # Redis
@@ -104,6 +128,12 @@ class Settings(BaseSettings):
     ORCHESTRATOR_DEFAULT_COST_BUDGET_USD: float = Field(default=5.0, ge=0.0, le=1000.0)
     ORCHESTRATOR_DEFAULT_MAX_STEPS: int = Field(default=25, ge=1, le=200)
 
+    # Observability & Resource Budgets (Phase 10)
+    METRICS_ENABLED: bool = True
+    METRICS_BEARER_TOKEN: str | None = None
+    WORKSPACE_DAILY_TOKEN_BUDGET: int = Field(default=500_000, ge=1000, le=100_000_000)
+    MAX_EXPORT_BYTES: int = Field(default=26_214_400, ge=65536, le=209_715_200)
+
     # Provider-Independent LLM Layer (Phase 6)
     LLM_ENABLED: bool = False
     LLM_PROVIDER: Literal["mock", "openai", "anthropic", "gemini", "ollama"] = "mock"
@@ -126,6 +156,9 @@ class Settings(BaseSettings):
 
     @field_validator(
         "CORS_ORIGINS",
+        "CORS_ALLOW_METHODS",
+        "CORS_ALLOW_HEADERS",
+        "TRUSTED_HOSTS",
         "MCP_ALLOWED_REMOTE_HOSTS",
         "MCP_ALLOWED_STDIO_EXECUTABLES",
         "MCP_ALLOWED_STDIO_SCRIPT_PREFIXES",
@@ -133,7 +166,7 @@ class Settings(BaseSettings):
     )
     @classmethod
     def parse_cors_origins(cls, value: object) -> list[str]:
-        """Accept either a JSON list string or a comma-separated list of origins."""
+        """Accept either a JSON list string or a comma-separated list of values."""
         if isinstance(value, str):
             stripped = value.strip()
             if not stripped:
@@ -141,12 +174,12 @@ class Settings(BaseSettings):
             if stripped.startswith("["):
                 parsed = json.loads(stripped)
                 if not isinstance(parsed, list):
-                    raise ValueError("CORS_ORIGINS JSON value must be a list")
+                    raise ValueError("JSON list configuration must be an array")
                 return [str(item).strip() for item in parsed if str(item).strip()]
             return [origin.strip() for origin in stripped.split(",") if origin.strip()]
         if isinstance(value, list):
             return [str(item).strip() for item in value if str(item).strip()]
-        raise ValueError("CORS_ORIGINS must be a list or comma-separated string")
+        raise ValueError("List setting must be a list or comma-separated string")
 
     @field_validator(
         "POSTGRES_HOST",
@@ -171,6 +204,7 @@ class Settings(BaseSettings):
         "REDIS_PASSWORD",
         "CELERY_BROKER_URL",
         "CELERY_RESULT_BACKEND",
+        "METRICS_BEARER_TOKEN",
         "LLM_API_KEY",
         "LLM_BASE_URL",
         "LLM_FALLBACK_PROVIDER",
@@ -186,7 +220,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_database_and_security_settings(self) -> "Settings":
-        """Validate explicit URLs and production security requirements."""
+        """Validate explicit URLs and strict staging/production security requirements."""
         if self.DATABASE_URL is not None and not self.DATABASE_URL.startswith(
             ("postgresql+asyncpg://", "postgresql://")
         ):
@@ -203,15 +237,42 @@ class Settings(BaseSettings):
                 raise ValueError(f"{label} must use a supported scheme")
         if self.COOKIE_SAMESITE == "none" and not self.COOKIE_SECURE:
             raise ValueError("COOKIE_SECURE must be true when COOKIE_SAMESITE is 'none'")
+
+        if self.APP_ENV in ("staging", "production"):
+            placeholder_checks = (
+                ("JWT_SECRET_KEY", self.JWT_SECRET_KEY),
+                ("TOKEN_HASH_SECRET", self.TOKEN_HASH_SECRET),
+                ("MCP_CREDENTIAL_ENCRYPTION_KEY", self.MCP_CREDENTIAL_ENCRYPTION_KEY),
+                ("POSTGRES_PASSWORD", self.POSTGRES_PASSWORD),
+                ("APP_DB_PASSWORD", self.APP_DB_PASSWORD),
+            )
+            for name, val in placeholder_checks:
+                if "change_me" in val.lower() or len(val) < 12:
+                    raise ValueError(f"{name} must not use placeholder or short dev values")
+
         if self.APP_ENV == "production":
-            if (
-                "change_me" in self.JWT_SECRET_KEY
-                or "change_me" in self.TOKEN_HASH_SECRET
-                or "change_me" in self.MCP_CREDENTIAL_ENCRYPTION_KEY
-            ):
-                raise ValueError("Production secrets must not use placeholder values")
+            if self.DEBUG:
+                raise ValueError("DEBUG must be false in production")
             if not self.COOKIE_SECURE:
                 raise ValueError("COOKIE_SECURE must be true in production")
+            if self.CELERY_TASK_ALWAYS_EAGER:
+                raise ValueError("CELERY_TASK_ALWAYS_EAGER must be false in production")
+            redis_has_auth = bool(self.REDIS_PASSWORD) or (
+                self.REDIS_URL is not None and "@" in self.REDIS_URL
+            )
+            if not redis_has_auth:
+                raise ValueError("REDIS_PASSWORD (or authenticated REDIS_URL) is required in prod")
+            if "*" in self.TRUSTED_HOSTS or not self.TRUSTED_HOSTS:
+                raise ValueError("TRUSTED_HOSTS must specify explicit hostnames in production")
+            if not self.CORS_ORIGINS or "*" in self.CORS_ORIGINS:
+                raise ValueError("CORS_ORIGINS must specify explicit HTTPS origins in production")
+            for origin in self.CORS_ORIGINS:
+                if not origin.startswith("https://"):
+                    raise ValueError(f"Production CORS origin must use HTTPS: {origin}")
+            if self.METRICS_ENABLED and (
+                not self.METRICS_BEARER_TOKEN or len(self.METRICS_BEARER_TOKEN) < 24
+            ):
+                raise ValueError("METRICS_BEARER_TOKEN (>=24 chars) required when METRICS_ENABLED")
         return self
 
     def _build_postgres_url(self, user: str, password: str) -> str:

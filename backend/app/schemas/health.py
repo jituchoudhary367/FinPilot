@@ -1,11 +1,11 @@
-"""Health and readiness response schemas."""
+"""Health and dependency readiness response schemas."""
 
 from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
-DependencyStatus = Literal["up", "down"]
+DependencyStatus = Literal["up", "down", "degraded"]
 
 
 class DependencyCheck(BaseModel):
@@ -35,3 +35,15 @@ class ReadinessResponse(BaseModel):
     environment: str
     timestamp: datetime
     checks: dict[str, DependencyCheck]
+
+
+class DependenciesHealthResponse(BaseModel):
+    """Response payload exposing core vs optional dependency operational state safely."""
+
+    status: Literal["healthy", "degraded", "unhealthy"]
+    service: str
+    version: str
+    environment: str
+    timestamp: datetime
+    required_dependencies: dict[str, DependencyCheck]
+    optional_dependencies: dict[str, DependencyCheck]

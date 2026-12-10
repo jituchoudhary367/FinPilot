@@ -30,7 +30,16 @@ def create_db_engine(settings: Settings) -> AsyncEngine:
         pool_pre_ping=True,
         pool_size=settings.DATABASE_POOL_SIZE,
         max_overflow=settings.DATABASE_MAX_OVERFLOW,
-        connect_args={"timeout": settings.DATABASE_CONNECT_TIMEOUT},
+        pool_recycle=settings.DATABASE_POOL_RECYCLE_SECONDS,
+        pool_timeout=settings.DATABASE_POOL_TIMEOUT_SECONDS,
+        connect_args={
+            "timeout": settings.DATABASE_CONNECT_TIMEOUT,
+            "server_settings": {
+                "application_name": settings.APP_NAME,
+                "statement_timeout": str(settings.DATABASE_STATEMENT_TIMEOUT_MS),
+                "lock_timeout": str(settings.DATABASE_LOCK_TIMEOUT_MS),
+            },
+        },
     )
 
 

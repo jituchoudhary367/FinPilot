@@ -40,6 +40,7 @@ from app.models.orchestration import (
     WorkflowPlan,
     WorkflowTask,
 )
+from app.observability.metrics import AGENT_EXECUTIONS_TOTAL
 from app.orchestration.collector import OutputCollector
 from app.orchestration.dag import WorkflowDAG
 from app.orchestration.scheduler import ExecutionScheduler
@@ -222,6 +223,9 @@ class ExecutionManager:
             AgentExecutionStatus.TIMED_OUT,
         ):
             task.completed_at = now
+            AGENT_EXECUTIONS_TOTAL.labels(
+                agent_type=str(task.agent_type), status=str(validated_target)
+            ).inc()
         if error_category is not None:
             task.last_error_category = str(error_category)
         if error_message is not None:

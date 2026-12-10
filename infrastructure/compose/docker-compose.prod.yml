@@ -1,0 +1,224 @@
+# Hardened Production Compose Definition
+# Strictly enforces external non-placeholder secrets, HTTPS CORS/Cookie origins,
+# non-root containers, bounded CPU/memory, graceful shutdown, and reverse-proxy edge isolation.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: finpilot-prod-postgres
+    restart: always
+    init: true
+    stop_grace_period: 45s
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
+    volumes:
+      - postgres_prod_data:/var/lib/postgresql/data
+      - ../../backups/postgres:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: 4G
+    networks:
+      - finpilot-internal
+
+  redis:
+    image: redis:7-alpine
+    container_name: finpilot-prod-redis
+    restart: always
+    init: true
+    stop_grace_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory",
+        "1024mb",
+        "--maxmemory-policy",
+        "allkeys-lru",
+        "--requirepass",
+        "${REDIS_PASSWORD:?REDIS_PASSWORD required}",
+      ]
+    volumes:
+      - redis_prod_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1536M
+    networks:
+      - finpilot-internal
+
+  backend:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/backend.Dockerfile
+    container_name: finpilot-prod-backend
+    restart: always
+    init: true
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      APP_NAME: FinPilot
+      APP_ENV: production
+      DEBUG: "false"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_REDACTION_ENABLED: "true"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
+      APP_DB_USER: ${APP_DB_USER:-finpilot_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?APP_DB_PASSWORD required}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD required}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY required}
+      TOKEN_HASH_SECRET: ${TOKEN_HASH_SECRET:?TOKEN_HASH_SECRET required}
+      MCP_CREDENTIAL_ENCRYPTION_KEY: ${MCP_CREDENTIAL_ENCRYPTION_KEY:?MCP_CREDENTIAL_ENCRYPTION_KEY required}
+      CORS_ORIGINS: ${CORS_ORIGINS:?HTTPS CORS_ORIGINS required}
+      TRUSTED_HOSTS: ${TRUSTED_HOSTS:?TRUSTED_HOSTS required}
+      COOKIE_SECURE: "true"
+      COOKIE_SAMESITE: strict
+      CELERY_TASK_ALWAYS_EAGER: "false"
+      METRICS_ENABLED: "true"
+      METRICS_BEARER_TOKEN: ${METRICS_BEARER_TOKEN:?METRICS_BEARER_TOKEN required}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: 2G
+    networks:
+      - finpilot-internal
+
+  worker:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/backend.Dockerfile
+    container_name: finpilot-prod-worker
+    restart: always
+    init: true
+    stop_grace_period: 60s
+    security_opt:
+      - no-new-privileges:true
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "--loglevel=info", "--concurrency=4"]
+    environment:
+      APP_NAME: FinPilot
+      APP_ENV: production
+      DEBUG: "false"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_DB_USER: ${APP_DB_USER:-finpilot_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      TOKEN_HASH_SECRET: ${TOKEN_HASH_SECRET}
+      MCP_CREDENTIAL_ENCRYPTION_KEY: ${MCP_CREDENTIAL_ENCRYPTION_KEY}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      TRUSTED_HOSTS: ${TRUSTED_HOSTS}
+      COOKIE_SECURE: "true"
+      CELERY_TASK_ALWAYS_EAGER: "false"
+      METRICS_BEARER_TOKEN: ${METRICS_BEARER_TOKEN}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.workers.celery_app inspect ping --timeout=5 || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: 2G
+    networks:
+      - finpilot-internal
+
+  frontend:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/frontend.Dockerfile
+      args:
+        NEXT_PUBLIC_APP_NAME: FinPilot
+        NEXT_PUBLIC_APP_ENV: production
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:?NEXT_PUBLIC_API_BASE_URL required}
+        NEXT_PUBLIC_API_V1_PREFIX: /api/v1
+    container_name: finpilot-prod-frontend
+    restart: always
+    init: true
+    stop_grace_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      backend:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1536M
+    networks:
+      - finpilot-internal
+
+  proxy:
+    image: nginx:1.27-alpine
+    container_name: finpilot-prod-proxy
+    restart: always
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "${PROXY_PORT:-80}:80"
+    volumes:
+      - ../nginx/finpilot.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - backend
+      - frontend
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 256M
+    networks:
+      - finpilot-internal
+
+volumes:
+  postgres_prod_data:
+  redis_prod_data:
+
+networks:
+  finpilot-internal:
+    driver: bridge

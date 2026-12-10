@@ -1,0 +1,73 @@
+{
+  "title": "FinPilot Operational & Research Reliability Dashboard",
+  "uid": "finpilot-ops-v1",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "API Request Rate (RPS)",
+      "targets": [{ "expr": "sum(rate(finpilot_http_requests_total[5m]))" }]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "HTTP 5xx Error Rate (%)",
+      "targets": [
+        {
+          "expr": "100 * sum(rate(finpilot_http_requests_total{status_code=~\"5..\"}[5m])) / clamp_min(sum(rate(finpilot_http_requests_total[5m])), 1)"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "API Request Latency p50 / p95 (s)",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(finpilot_http_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(finpilot_http_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p95"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Research Workflow Outcomes by Status",
+      "targets": [
+        {
+          "expr": "sum(rate(finpilot_research_workflows_total[5m])) by (status)",
+          "legendFormat": "{{status}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Agent Executions by Type & Status",
+      "targets": [
+        {
+          "expr": "sum(rate(finpilot_agent_executions_total[5m])) by (agent_type, status)",
+          "legendFormat": "{{agent_type}} ({{status}})"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Report Exports by Format",
+      "targets": [
+        {
+          "expr": "sum(rate(finpilot_report_exports_total[5m])) by (export_format, status)",
+          "legendFormat": "{{export_format}} ({{status}})"
+        }
+      ]
+    }
+  ]
+}

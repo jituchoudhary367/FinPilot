@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.errors import AppException
 from app.core.quality_types import QAStatus
 from app.models.reports import (
@@ -15,6 +16,7 @@ from app.models.reports import (
     ResearchReport,
     ResearchReportVersion,
 )
+from app.observability.metrics import REPORT_EXPORTS_TOTAL
 from app.reports.contracts import GeneratedReportDocument
 from app.reports.exporter import (
     SUPPORTED_CSV_DATASETS,
@@ -296,6 +298,7 @@ async def export_report_artifact(
             metadata={"qa_status": doc.research_qa.qa_status, "format": payload.export_format},
         )
         await db.commit()
+        REPORT_EXPORTS_TOTAL.labels(export_format=payload.export_format, status="blocked").inc()
         raise AppException(
             "Report failed Research QA gates; pass allow_failed_diagnostic=true to export "
             "clearly labeled diagnostic draft.",
@@ -326,7 +329,17 @@ async def export_report_artifact(
         mime = "application/pdf"
         filename = sanitize_filename(f"{ver_row.title}_v{ver_row.version_number}", suffix="pdf")
 
+    settings = get_settings()
+    if len(rendered) > settings.MAX_EXPORT_BYTES:
+        REPORT_EXPORTS_TOTAL.labels(export_format=payload.export_format, status="rejected").inc()
+        raise AppException(
+            f"Export artifact ({len(rendered)} bytes) exceeds MAX_EXPORT_BYTES limit.",
+            status_code=413,
+            code="report_export_size_exceeded",
+        )
+
     digest = compute_sha256(rendered)
+    REPORT_EXPORTS_TOTAL.labels(export_format=payload.export_format, status="completed").inc()
     export_rec = ReportExportRecord(
         id=uuid4(),
         workspace_id=workspace_id,

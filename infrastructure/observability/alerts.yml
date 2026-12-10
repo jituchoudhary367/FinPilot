@@ -1,0 +1,71 @@
+groups:
+  - name: finpilot_production_alerts
+    rules:
+      - alert: FinPilotHighHttp5xxRate
+        expr: |
+          (
+            sum(rate(finpilot_http_requests_total{status_code=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(finpilot_http_requests_total[5m])), 1)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          component: api
+        annotations:
+          summary: "Sustained HTTP 5xx rate above 5%"
+          description: "More than 5% of API requests returned 5xx errors for 5 minutes."
+
+      - alert: FinPilotHighHttpLatencyP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(finpilot_http_request_duration_seconds_bucket[5m])) by (le)
+          ) > 2.5
+        for: 10m
+        labels:
+          severity: warning
+          component: api
+        annotations:
+          summary: "Sustained API p95 latency above 2.5s"
+          description: "95th percentile API response latency has exceeded 2.5s for 10 minutes."
+
+      - alert: FinPilotResearchWorkflowFailureSpike
+        expr: |
+          (
+            sum(rate(finpilot_research_workflows_total{status="failed"}[10m]))
+            /
+            clamp_min(sum(rate(finpilot_research_workflows_total[10m])), 1)
+          ) > 0.15
+        for: 10m
+        labels:
+          severity: critical
+          component: orchestrator
+        annotations:
+          summary: "Research workflow failure rate exceeded 15%"
+          description: "Elevated terminal workflow failures across research runs; check worker and DB logs."
+
+      - alert: FinPilotQAFailureSpike
+        expr: |
+          (
+            sum(rate(finpilot_qa_evaluations_total{qa_status="failed"}[15m]))
+            /
+            clamp_min(sum(rate(finpilot_qa_evaluations_total[15m])), 1)
+          ) > 0.25
+        for: 15m
+        labels:
+          severity: warning
+          component: quality
+        annotations:
+          summary: "Elevated Research QA failure rate (>25%)"
+          description: "More than 25% of QA runs failed blocking verification gates over 15 minutes."
+
+      - alert: FinPilotReportExportFailures
+        expr: sum(increase(finpilot_report_exports_total{status="rejected"}[15m])) > 5
+        for: 5m
+        labels:
+          severity: warning
+          component: reports
+        annotations:
+          summary: "Repeated report export rejections or failures"
+          description: "Check MAX_EXPORT_BYTES limits and QA block events."

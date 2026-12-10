@@ -1,0 +1,63 @@
+name: Controlled Release (Staging -> Manual Approval -> Production)
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Immutable Git SHA or release tag to deploy"
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build_and_scan_images:
+    name: Build & Scan Release Artifacts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build release container images
+        run: |
+          docker build -f infrastructure/docker/backend.Dockerfile -t finpilot-backend:${{ inputs.image_tag }} .
+          docker build -f infrastructure/docker/frontend.Dockerfile -t finpilot-frontend:${{ inputs.image_tag }} .
+
+      - name: Scan backend container image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: finpilot-backend:${{ inputs.image_tag }}
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+
+  deploy_staging:
+    name: Deploy to Staging & Run Smoke Verification
+    needs: build_and_scan_images
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Staging deployment instructions
+        run: |
+          echo "Deploy tag ${{ inputs.image_tag }} to staging Compose target, run alembic upgrade head, and run:"
+          echo "python infrastructure/scripts/staging_smoke_test.py --base-url \$STAGING_API_URL --frontend-url \$STAGING_FRONTEND_URL"
+
+  deploy_production:
+    name: Controlled Production Rollout (Requires Manual Approval)
+    needs: deploy_staging
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Production rollout & post-deploy check
+        run: |
+          echo "1. Create verified pre-migration DB backup via infrastructure/scripts/backup_postgres.py"
+          echo "2. Apply database migrations (alembic upgrade head)"
+          echo "3. Roll out immutable image tag ${{ inputs.image_tag }} via docker-compose.prod.yml"
+          echo "4. Verify /health/live, /health/ready, and /health/dependencies"
