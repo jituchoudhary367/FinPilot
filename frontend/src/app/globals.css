@@ -70,3 +70,65 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+@keyframes finpilot-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes finpilot-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes finpilot-flow-line {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.animate-finpilot-marquee {
+  display: flex;
+  width: max-content;
+  animation: finpilot-marquee 32s linear infinite;
+}
+
+.animate-finpilot-marquee:hover {
+  animation-play-state: paused;
+}
+
+.animate-finpilot-float {
+  animation: finpilot-float 6s ease-in-out infinite;
+}
+
+.animate-finpilot-flow {
+  background-size: 200% 100%;
+  animation: finpilot-flow-line 2.4s linear infinite;
+}
+
+.bg-finpilot-grid {
+  background-image:
+    linear-gradient(to right, hsl(var(--border) / 0.45) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(var(--border) / 0.45) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-finpilot-marquee,
+  .animate-finpilot-float,
+  .animate-finpilot-flow {
+    animation: none !important;
+  }
+}

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import DataSourcesPage from "@/app/data-sources/page";
 import OperationsPage from "@/app/operations/page";
+import HomePage from "@/app/page";
 import * as authProvider from "@/components/auth/auth-provider";
 import { AppShell } from "@/components/layout/app-shell";
 import * as dataService from "@/services/data";
@@ -162,5 +163,20 @@ describe("Production Workbench Shell, Operations, & MCP Governance", () => {
     await waitFor(() => {
       expect(approveSpy).toHaveBeenCalledWith("ws-1", "tool-1");
     });
+  });
+
+  it("renders animated landing page and interactive pipeline preview step switching", () => {
+    render(<HomePage />);
+
+    expect(screen.getByText(/Evidence-Grounded/i)).toBeInTheDocument();
+    expect(screen.getByText(/Decision-Support Boundary:/i)).toBeInTheDocument();
+
+    const icStepBtn = screen.getByRole("button", {
+      name: /Investment Committee \+ Phase 8 QA/i,
+    });
+    fireEvent.click(icStepBtn);
+    expect(
+      screen.getByText(/Assembled 13-section research memo with SHA-256 verified PDF/i)
+    ).toBeInTheDocument();
   });
 });
