@@ -72,7 +72,7 @@ function PortfoliosContent(): React.JSX.Element {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Portfolios</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Portfolios</h1>
           <p className="text-sm text-muted-foreground">
             Inspect holdings, security exposure, and launch Portfolio Analysis workflows.
           </p>
@@ -111,7 +111,7 @@ function PortfoliosContent(): React.JSX.Element {
                 <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
                   <div>
                     <CardTitle className="flex items-center gap-2 text-base">
-                      <FolderKanban className="h-4 w-4 text-slate-700" aria-hidden="true" />
+                      <FolderKanban className="h-4 w-4 text-primary" aria-hidden="true" />
                       {p.name}
                     </CardTitle>
                     <CardDescription>
@@ -133,7 +133,7 @@ function PortfoliosContent(): React.JSX.Element {
                   ) : (
                     <div className="overflow-x-auto rounded border">
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-50 text-muted-foreground">
+                        <thead className="bg-muted/50 text-muted-foreground">
                           <tr>
                             <th className="px-3 py-2">Ticker / Security</th>
                             <th className="px-3 py-2 text-right">Quantity</th>

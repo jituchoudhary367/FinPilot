@@ -69,7 +69,7 @@ export function FeedbackFormCard({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 rounded-lg border bg-white p-4">
+    <form onSubmit={handleSubmit} className="space-y-3 rounded-lg border border-border bg-card p-4">
       <div>
         <h4 className="text-sm font-semibold text-foreground">Submit Analyst Feedback</h4>
         <p className="text-xs text-muted-foreground">

@@ -103,7 +103,9 @@ function OverviewContent(): React.JSX.Element {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Research Overview</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Research Overview
+          </h1>
           <p className="text-sm text-muted-foreground">
             Workspace: <strong>{activeWorkspace.name}</strong> · Role:{" "}
             <span className="capitalize">{activeWorkspace.current_user_role}</span>
@@ -219,7 +221,7 @@ function OverviewContent(): React.JSX.Element {
                     <div className="min-w-0 flex-1">
                       <Link
                         href={`/research/${run.id}`}
-                        className="font-medium text-slate-900 hover:underline"
+                        className="font-medium text-foreground hover:underline"
                       >
                         {run.title ?? run.query}
                       </Link>
@@ -250,7 +252,7 @@ function OverviewContent(): React.JSX.Element {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <FileText className="h-4 w-4 text-slate-700" aria-hidden="true" />
+                <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
                 Recent Reports
               </CardTitle>
               <CardDescription>Versioned structured research deliverables</CardDescription>
@@ -263,7 +265,7 @@ function OverviewContent(): React.JSX.Element {
                   <div key={rep.id} className="rounded-md border p-2.5 text-xs">
                     <Link
                       href={`/reports/${rep.id}`}
-                      className="font-semibold text-slate-900 hover:underline"
+                      className="font-semibold text-foreground hover:underline"
                     >
                       {rep.title}
                     </Link>
@@ -280,7 +282,7 @@ function OverviewContent(): React.JSX.Element {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <FolderKanban className="h-4 w-4 text-slate-700" aria-hidden="true" />
+                <FolderKanban className="h-4 w-4 text-primary" aria-hidden="true" />
                 Workspace Portfolios
               </CardTitle>
               <CardDescription>{portfolios.length} registered portfolios</CardDescription>

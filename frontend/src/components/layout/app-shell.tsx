@@ -128,7 +128,7 @@ export function AppShell({ children }: { children: React.ReactNode }): React.JSX
   return (
     <AppShellDepthContext.Provider value={true}>
       <div className="flex min-h-screen flex-col bg-background text-foreground">
-        <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur">
+        <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
           <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
             <div className="flex items-center gap-3">
               {user ? (
@@ -145,9 +145,9 @@ export function AppShell({ children }: { children: React.ReactNode }): React.JSX
 
               <Link
                 href={user ? "/overview" : "/"}
-                className="flex items-center gap-2 font-semibold"
+                className="flex items-center gap-2.5 font-semibold"
               >
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-primary text-xs font-bold text-primary-foreground">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-primary font-mono text-xs font-bold text-primary-foreground">
                   FP
                 </span>
                 <span className="tracking-tight text-foreground">FinPilot</span>
@@ -250,7 +250,7 @@ export function AppShell({ children }: { children: React.ReactNode }): React.JSX
             <aside
               className={`${
                 mobileMenuOpen ? "block" : "hidden"
-              } w-60 shrink-0 border-r bg-card/70 px-3 py-5 lg:block`}
+              } w-60 shrink-0 border-r border-border bg-secondary/50 px-3 py-5 lg:block`}
             >
               <nav aria-label="Main navigation" className="space-y-5">
                 {navGroups.map((group) => (
