@@ -128,8 +128,8 @@ export function AppShell({ children }: { children: React.ReactNode }): React.JSX
   return (
     <AppShellDepthContext.Provider value={true}>
       <div className="flex min-h-screen flex-col bg-background text-foreground">
-        <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
-          <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+        <header className="sticky top-0 z-30 h-14 border-b border-border bg-background/95 backdrop-blur">
+          <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-3">
               {user ? (
                 <Button
@@ -249,8 +249,10 @@ export function AppShell({ children }: { children: React.ReactNode }): React.JSX
           {user ? (
             <aside
               className={`${
-                mobileMenuOpen ? "block" : "hidden"
-              } w-60 shrink-0 border-r border-border bg-secondary/50 px-3 py-5 lg:block`}
+                mobileMenuOpen
+                  ? "fixed inset-y-14 left-0 z-40 block w-64 overflow-y-auto bg-background shadow-xl"
+                  : "hidden"
+              } shrink-0 border-r border-border bg-secondary/50 px-3 py-5 lg:sticky lg:top-14 lg:block lg:h-[calc(100vh-3.5rem)] lg:w-60 lg:self-start lg:overflow-y-auto lg:shadow-none`}
             >
               <nav aria-label="Main navigation" className="space-y-5">
                 {navGroups.map((group) => (
