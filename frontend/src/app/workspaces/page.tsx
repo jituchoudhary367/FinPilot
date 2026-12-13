@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { AppShell } from "@/components/layout/app-shell";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -133,14 +134,21 @@ function WorkspacesContent(): React.JSX.Element {
                       {ws.description}
                     </CardContent>
                   ) : null}
-                  <CardFooter className="flex items-center justify-between gap-2">
-                    <Button
-                      variant={activeWorkspace?.id === ws.id ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => selectWorkspace(ws.id)}
-                    >
-                      {activeWorkspace?.id === ws.id ? "Selected" : "Select"}
-                    </Button>
+                  <CardFooter className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant={activeWorkspace?.id === ws.id ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => selectWorkspace(ws.id)}
+                      >
+                        {activeWorkspace?.id === ws.id ? "Selected" : "Select"}
+                      </Button>
+                      <Link href="/overview" onClick={() => selectWorkspace(ws.id)}>
+                        <Button variant="outline" size="sm">
+                          Open Overview
+                        </Button>
+                      </Link>
+                    </div>
                     <Link href={`/workspaces/${ws.id}/settings`}>
                       <Button variant="ghost" size="sm">
                         Settings &amp; Members
@@ -263,7 +271,9 @@ function WorkspacesContent(): React.JSX.Element {
 export default function WorkspacesPage(): React.JSX.Element {
   return (
     <RequireAuth>
-      <WorkspacesContent />
+      <AppShell>
+        <WorkspacesContent />
+      </AppShell>
     </RequireAuth>
   );
 }

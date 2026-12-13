@@ -42,7 +42,7 @@ function LoginForm(): React.JSX.Element {
     try {
       await login({ email, password });
       clearSessionExpired();
-      router.push("/workspaces");
+      router.push("/overview");
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "Unable to sign in right now.");
     } finally {

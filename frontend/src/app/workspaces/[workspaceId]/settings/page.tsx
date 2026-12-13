@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { AppShell } from "@/components/layout/app-shell";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -471,7 +472,9 @@ function WorkspaceSettingsContent(): React.JSX.Element {
 export default function WorkspaceSettingsPage(): React.JSX.Element {
   return (
     <RequireAuth>
-      <WorkspaceSettingsContent />
+      <AppShell>
+        <WorkspaceSettingsContent />
+      </AppShell>
     </RequireAuth>
   );
 }
