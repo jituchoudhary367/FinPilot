@@ -3,8 +3,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import DataSourcesPage from "@/app/data-sources/page";
+import LoginPage from "@/app/login/page";
 import OperationsPage from "@/app/operations/page";
 import HomePage from "@/app/page";
+import RegisterPage from "@/app/register/page";
 import * as authProvider from "@/components/auth/auth-provider";
 import { AppShell } from "@/components/layout/app-shell";
 import * as dataService from "@/services/data";
@@ -15,6 +17,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/operations",
   useParams: () => ({}),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const WORKSPACE = {
@@ -190,5 +193,16 @@ describe("Production Workbench Shell, Operations, & MCP Governance", () => {
     expect(
       await screen.findByText(/Immutable 13-section reports with SHA-256/i)
     ).toBeInTheDocument();
+  });
+
+  it("renders editorial Login and Register pages with password rule feedback", () => {
+    render(<LoginPage />);
+    expect(screen.getByText(/Return to your research workspace\./i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Sign In to Workspace/i })).toBeInTheDocument();
+
+    render(<RegisterPage />);
+    expect(screen.getByText(/Create an institutional research identity\./i)).toBeInTheDocument();
+    expect(screen.getByText("10+ characters")).toBeInTheDocument();
+    expect(screen.getByText("At least one digit")).toBeInTheDocument();
   });
 });
