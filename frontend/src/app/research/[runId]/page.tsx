@@ -22,10 +22,12 @@ import {
   QAStatusBadge,
   WorkflowStatusBadge,
 } from "@/components/common/status-badges";
+import { AgentDagGraph } from "@/components/research/agent-dag-graph";
 import { AppShell } from "@/components/layout/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { TableSkeleton } from "@/components/ui/skeleton";
 import { listResearchFeedback } from "@/services/quality";
 import { generateReport } from "@/services/reports";
 import {
@@ -94,6 +96,10 @@ function ResearchDetailContent(): React.JSX.Element {
     const schedulePoll = () => {
       if (disposed || pollCountRef.current >= MAX_POLL_ITERATIONS) return;
       timer = setTimeout(async () => {
+        if (typeof document !== "undefined" && document.hidden) {
+          schedulePoll();
+          return;
+        }
         pollCountRef.current += 1;
         try {
           const summary = await getResearchStatusSummary(activeWorkspace.id, runId);
@@ -186,7 +192,7 @@ function ResearchDetailContent(): React.JSX.Element {
   }
 
   if (loading && !detail) {
-    return <p className="text-sm text-muted-foreground">Loading research workflow...</p>;
+    return <TableSkeleton rows={6} />;
   }
 
   if (!detail) {
@@ -326,12 +332,13 @@ function ResearchDetailContent(): React.JSX.Element {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="text-base">Agent Execution Status & Tasks</CardTitle>
+            <CardTitle className="text-base">Agent Execution Status &amp; Tasks</CardTitle>
             <CardDescription>
-              Step-level progression from planned DAG through verified execution outputs.
+              Stage-by-stage orchestration DAG and individual agent execution telemetry.
             </CardDescription>
           </CardHeader>
-          <CardContent className="overflow-x-auto">
+          <CardContent className="space-y-5 overflow-x-auto">
+            <AgentDagGraph tasks={activeTasks} />
             <table className="w-full text-left text-xs">
               <thead className="border-b bg-slate-50 text-muted-foreground">
                 <tr>

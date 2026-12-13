@@ -13,8 +13,10 @@ import {
   WorkflowStatusBadge,
 } from "@/components/common/status-badges";
 import { AppShell } from "@/components/layout/app-shell";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardGridSkeleton } from "@/components/ui/skeleton";
 import { listPortfolios } from "@/services/data";
 import { getQualityMetrics } from "@/services/quality";
 import { listReports } from "@/services/reports";
@@ -120,70 +122,67 @@ function OverviewContent(): React.JSX.Element {
         </div>
       </div>
 
-      {error ? (
-        <div
-          className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
-          role="alert"
+      {error ? <Alert variant="destructive">{error}</Alert> : null}
+
+      {loading ? (
+        <CardGridSkeleton count={4} />
+      ) : (
+        <section
+          aria-label="Workspace research summary"
+          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
         >
-          {error}
-        </div>
-      ) : null}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription>Total Research Runs</CardDescription>
+              <CardTitle className="text-2xl">{loading ? "—" : totalRuns}</CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-muted-foreground">
+              Scoped strictly to {activeWorkspace.name}
+            </CardContent>
+          </Card>
 
-      <section
-        aria-label="Workspace research summary"
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
-      >
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Total Research Runs</CardDescription>
-            <CardTitle className="text-2xl">{loading ? "—" : totalRuns}</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Scoped strictly to {activeWorkspace.name}
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="flex items-center gap-1.5">
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                Completed Runs
+              </CardDescription>
+              <CardTitle className="text-2xl">{loading ? "—" : completedRuns}</CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-muted-foreground">
+              {metrics
+                ? `QA pass rate: ${(metrics.qa_pass_rate * 100).toFixed(0)}% across ${metrics.total_qa_reports} evaluations`
+                : "Validated end-to-end workflows"}
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-              Completed Runs
-            </CardDescription>
-            <CardTitle className="text-2xl">{loading ? "—" : completedRuns}</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            {metrics
-              ? `QA pass rate: ${(metrics.qa_pass_rate * 100).toFixed(0)}% across ${metrics.total_qa_reports} evaluations`
-              : "Validated end-to-end workflows"}
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="flex items-center gap-1.5">
+                <Clock className="h-3.5 w-3.5 text-sky-600" aria-hidden="true" />
+                In Progress
+              </CardDescription>
+              <CardTitle className="text-2xl">{loading ? "—" : activeRuns}</CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-muted-foreground">
+              Queued or executing multi-agent DAGs
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5 text-sky-600" aria-hidden="true" />
-              In Progress
-            </CardDescription>
-            <CardTitle className="text-2xl">{loading ? "—" : activeRuns}</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Queued or executing multi-agent DAGs
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5">
-              <AlertTriangle className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
-              Failed / Attention Needed
-            </CardDescription>
-            <CardTitle className="text-2xl">{loading ? "—" : failedOrAttention}</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Runs with execution errors or failed QA gates
-          </CardContent>
-        </Card>
-      </section>
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="flex items-center gap-1.5">
+                <AlertTriangle className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+                Failed / Attention Needed
+              </CardDescription>
+              <CardTitle className="text-2xl">{loading ? "—" : failedOrAttention}</CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-muted-foreground">
+              Runs with execution errors or failed QA gates
+            </CardContent>
+          </Card>
+        </section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">

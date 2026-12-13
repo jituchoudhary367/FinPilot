@@ -32,6 +32,29 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+const ACTIVE_WORKSPACE_STORAGE_KEY = "finpilot-active-workspace-id";
+
+function readStoredWorkspaceId(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(ACTIVE_WORKSPACE_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredWorkspaceId(workspaceId: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (workspaceId) {
+      window.localStorage.setItem(ACTIVE_WORKSPACE_STORAGE_KEY, workspaceId);
+    } else {
+      window.localStorage.removeItem(ACTIVE_WORKSPACE_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const router = useRouter();
@@ -49,10 +72,14 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       setUser(currentUser);
       setWorkspaces(accessibleWorkspaces);
       setActiveWorkspaceId((prev) => {
-        if (prev && accessibleWorkspaces.some((ws) => ws.id === prev)) {
-          return prev;
+        const preferred = prev ?? readStoredWorkspaceId();
+        if (preferred && accessibleWorkspaces.some((ws) => ws.id === preferred)) {
+          writeStoredWorkspaceId(preferred);
+          return preferred;
         }
-        return accessibleWorkspaces[0]?.id ?? null;
+        const fallback = accessibleWorkspaces[0]?.id ?? null;
+        writeStoredWorkspaceId(fallback);
+        return fallback;
       });
       setSessionExpired(false);
     } catch {
@@ -86,7 +113,13 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     setSessionExpired(false);
     const accessibleWorkspaces = await listWorkspaces();
     setWorkspaces(accessibleWorkspaces);
-    setActiveWorkspaceId(accessibleWorkspaces[0]?.id ?? null);
+    const stored = readStoredWorkspaceId();
+    const nextWs =
+      stored && accessibleWorkspaces.some((ws) => ws.id === stored)
+        ? stored
+        : (accessibleWorkspaces[0]?.id ?? null);
+    setActiveWorkspaceId(nextWs);
+    writeStoredWorkspaceId(nextWs);
   }, []);
 
   const register = useCallback(async (payload: RegisterPayload) => {
@@ -95,6 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     setSessionExpired(false);
     setWorkspaces([]);
     setActiveWorkspaceId(null);
+    writeStoredWorkspaceId(null);
   }, []);
 
   const logout = useCallback(async () => {
@@ -104,6 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       setUser(null);
       setWorkspaces([]);
       setActiveWorkspaceId(null);
+      writeStoredWorkspaceId(null);
       setSessionExpired(false);
       router.push("/login");
     }
@@ -111,6 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
 
   const selectWorkspace = useCallback((workspaceId: string) => {
     setActiveWorkspaceId(workspaceId);
+    writeStoredWorkspaceId(workspaceId);
   }, []);
 
   const clearSessionExpired = useCallback(() => {

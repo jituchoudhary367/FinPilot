@@ -17,16 +17,26 @@ export class ApiClientError extends Error {
   readonly status: number;
   readonly code: string;
   readonly requestId: string | null;
+  readonly traceId: string | null;
+  readonly retryAfterSeconds: number | null;
 
   constructor(
     message: string,
-    options: { status: number; code?: string; requestId?: string | null }
+    options: {
+      status: number;
+      code?: string;
+      requestId?: string | null;
+      traceId?: string | null;
+      retryAfterSeconds?: number | null;
+    }
   ) {
     super(message);
     this.name = "ApiClientError";
     this.status = options.status;
     this.code = options.code ?? "api_error";
     this.requestId = options.requestId ?? null;
+    this.traceId = options.traceId ?? null;
+    this.retryAfterSeconds = options.retryAfterSeconds ?? null;
   }
 }
 
@@ -123,6 +133,15 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const csrfToken = MUTATING_METHODS.has(upperMethod) ? readCsrfCookie() : null;
 
   const controller = new AbortController();
+  const externalSignal = fetchOptions.signal;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
@@ -164,6 +183,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         typeof payload === "object" && payload !== null && "error" in payload
           ? (payload as ApiErrorPayload)
           : null;
+      const retryHeader = response.headers.get("retry-after");
+      const retryAfterSeconds =
+        retryHeader && /^\d+$/.test(retryHeader.trim()) ? Number(retryHeader.trim()) : null;
 
       throw new ApiClientError(
         apiPayload?.error.message ?? `Request failed with status ${response.status}`,
@@ -171,6 +193,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
           status: response.status,
           code: apiPayload?.error.code ?? `http_${response.status}`,
           requestId: apiPayload?.request_id ?? response.headers.get("x-request-id"),
+          traceId: response.headers.get("x-trace-id"),
+          retryAfterSeconds,
         }
       );
     }
@@ -181,7 +205,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       throw error;
     }
     if (error instanceof DOMException && error.name === "AbortError") {
-      throw new ApiClientError("Request timed out", { status: 408, code: "request_timeout" });
+      throw new ApiClientError("Request timed out or cancelled", {
+        status: 408,
+        code: "request_timeout",
+      });
     }
     throw new ApiClientError(
       error instanceof Error ? error.message : "Network error while contacting backend API",
@@ -189,6 +216,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     );
   } finally {
     clearTimeout(timeoutId);
+    if (externalSignal) {
+      externalSignal.removeEventListener("abort", onExternalAbort);
+    }
   }
 }
 
