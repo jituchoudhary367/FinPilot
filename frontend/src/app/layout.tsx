@@ -24,11 +24,22 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: env.NEXT_PUBLIC_APP_NAME,
+    default: `${env.NEXT_PUBLIC_APP_NAME} — Multi-Agent Financial Intelligence`,
     template: `%s | ${env.NEXT_PUBLIC_APP_NAME}`,
   },
   description:
-    "FinPilot — Evidence-grounded multi-agent financial research and decision-support platform.",
+    "Research companies, understand markets, evaluate portfolios and uncover financial insights through an evidence-grounded, multi-agent intelligence platform.",
+  openGraph: {
+    title: `${env.NEXT_PUBLIC_APP_NAME} — Multi-Agent Financial Intelligence`,
+    description:
+      "Evidence-grounded multi-agent financial research, deterministic calculations, and auditable report delivery.",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${env.NEXT_PUBLIC_APP_NAME} — Multi-Agent Financial Intelligence`,
+    description: "Evidence-grounded multi-agent financial research and decision-support platform.",
+  },
 };
 
 export default function RootLayout({

@@ -165,18 +165,30 @@ describe("Production Workbench Shell, Operations, & MCP Governance", () => {
     });
   });
 
-  it("renders animated landing page and interactive pipeline preview step switching", () => {
+  it("renders editorial landing page, interactive workflow, evidence lineage, and product showcase", async () => {
     render(<HomePage />);
 
-    expect(screen.getByText(/Evidence-Grounded/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Financial intelligence, with deeper reasoning\./i)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Better decisions begin with better research\./i)).toBeInTheDocument();
+    expect(screen.getByText(/See the bigger financial picture\./i)).toBeInTheDocument();
     expect(screen.getByText(/Decision-Support Boundary:/i)).toBeInTheDocument();
 
-    const icStepBtn = screen.getByRole("button", {
-      name: /Investment Committee \+ Phase 8 QA/i,
+    // Interactive Evidence Inspector
+    const macroClaimBtn = await screen.findByRole("button", {
+      name: /Inflation moderation supports margin stability/i,
     });
-    fireEvent.click(icStepBtn);
+    fireEvent.click(macroClaimBtn);
     expect(
-      screen.getByText(/Assembled 13-section research memo with SHA-256 verified PDF/i)
+      await screen.findByText(/FRED CPI Series vs\. Regional Central Bank Release/i)
+    ).toBeInTheDocument();
+
+    // Interactive Product Showcase Tab
+    const reportsTab = await screen.findByRole("tab", { name: /Research Reports/i });
+    fireEvent.click(reportsTab);
+    expect(
+      await screen.findByText(/Immutable 13-section reports with SHA-256/i)
     ).toBeInTheDocument();
   });
 });
